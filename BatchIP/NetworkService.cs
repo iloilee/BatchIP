@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
-namespace BatchIPServer
+namespace BatchIP
 {
     public sealed class NetworkService
     {

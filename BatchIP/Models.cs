@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BatchIPServer
+namespace BatchIP
 {
     public sealed class AdapterItem
     {

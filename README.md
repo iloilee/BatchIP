@@ -1,21 +1,21 @@
 <div align="center">
 
-# BatchIPServer
+# BatchIP
 
 **Bulk Windows NIC IP, Gateway, DNS & Network Optimization Utility**  
 *Tool cấu hình IP card mạng hàng loạt cho Server & Phòng Net (C# WinForms • .NET Framework 4.8)*
 
-[![Latest Release](https://img.shields.io/github/v/release/iloilee/BatchIPServer_CS?style=flat-square&color=blue)](https://github.com/iloilee/BatchIPServer_CS/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Server%202016--2022-0078D6?style=flat-square&logo=windows)](https://github.com/iloilee/BatchIPServer_CS)
+[![Latest Release](https://img.shields.io/github/v/release/iloilee/BatchIP?style=flat-square&color=blue)](https://github.com/iloilee/BatchIP/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Server%202016--2022-0078D6?style=flat-square&logo=windows)](https://github.com/iloilee/BatchIP)
 [![Runtime](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
-[![Downloads](https://img.shields.io/github/downloads/iloilee/BatchIPServer_CS/total?style=flat-square&color=brightgreen)](https://github.com/iloilee/BatchIPServer_CS/releases)
-[![Stars](https://img.shields.io/github/stars/iloilee/BatchIPServer_CS?style=flat-square)](https://github.com/iloilee/BatchIPServer_CS/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/iloilee/BatchIP/total?style=flat-square&color=brightgreen)](https://github.com/iloilee/BatchIP/releases)
+[![Stars](https://img.shields.io/github/stars/iloilee/BatchIP?style=flat-square)](https://github.com/iloilee/BatchIP/stargazers)
 
 [English](#english) | [Tiếng Việt](#tieng-viet)
 
 <br />
 
-<img src="docs/screenshot.jpg" alt="BatchIPServer v1.3 UI" width="900" />
+<img src="docs/screenshot.jpg" alt="BatchIP UI" width="900" />
 
 </div>
 
@@ -25,10 +25,10 @@
 
 ## English
 
-**BatchIPServer** is a portable, single-file Windows desktop utility built with C# WinForms (`.NET Framework 4.8`) to bulk-configure multiple physical network adapters (IPs, Gateways, Metrics, DNS, adapter names), detect IP conflicts, apply server network optimizations, and safely roll back changes on Windows 10/11 and Windows Server 2016/2019/2022.
+**BatchIP** is a portable, single-file Windows desktop utility built with C# WinForms (`.NET Framework 4.8`) to bulk-configure multiple physical network adapters (IPs, Gateways, Metrics, DNS, adapter names), detect IP conflicts, apply server network optimizations, and safely roll back changes on Windows 10/11 and Windows Server 2016/2019/2022.
 
 ### Quick Download
-- Download the standalone **`BatchIPServer.exe`** from [GitHub Releases (Latest)](https://github.com/iloilee/BatchIPServer_CS/releases/latest).
+- Download the standalone **`BatchIP.exe`** from [GitHub Releases (Latest)](https://github.com/iloilee/BatchIP/releases/latest).
 - No installation required — run directly **as Administrator**.
 
 ### Key Features
@@ -55,12 +55,12 @@
    - Automatic pre-Apply configuration backup with timestamped **Rollback** and per-NIC preview.
 
 ### Build from Source
-1. Open `BatchIPServer.sln` in **Visual Studio** (`.NET Framework 4.8` Desktop Development workload).
+1. Open `BatchIP.sln` in **Visual Studio** (`.NET Framework 4.8` Desktop Development workload).
 2. Select **`Release`** (`Any CPU`) → **Build Solution (`Ctrl + Shift + B`)**.
-3. Output binary: `BatchIPServer\bin\Release\BatchIPServer.exe`.
+3. Output binary: `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Automated Releases (GitHub Actions)
-Pushing a version tag matching `v*` (e.g. `git tag v1.0.1 && git push origin v1.0.1`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIPServer.exe` to GitHub Releases.
+Pushing a version tag matching `v*` (e.g. `git tag v1.4 && git push origin v1.4`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIP.exe` to GitHub Releases.
 
 ---
 
@@ -68,10 +68,10 @@ Pushing a version tag matching `v*` (e.g. `git tag v1.0.1 && git push origin v1.
 
 ## Tiếng Việt
 
-**BatchIPServer** là công cụ giao diện trực quan (C# WinForms • `.NET Framework 4.8`) giúp cấu hình IP card mạng hàng loạt cho **Server Phòng Net** và máy chủ nhiều cổng mạng trên Windows 10/11, Windows Server 2016/2019/2022.
+**BatchIP** là công cụ giao diện trực quan (C# WinForms • `.NET Framework 4.8`) giúp cấu hình IP card mạng hàng loạt cho **Server Phòng Net** và máy chủ nhiều cổng mạng trên Windows 10/11, Windows Server 2016/2019/2022.
 
 ### Tải nhanh (GitHub Releases)
-- Tải file chạy đơn lẻ **`BatchIPServer.exe`** mới nhất tại trang [Releases](https://github.com/iloilee/BatchIPServer_CS/releases/latest) (chỉ 1 file duy nhất, chạy trực tiếp với quyền **Administrator**).
+- Tải file chạy đơn lẻ **`BatchIP.exe`** mới nhất tại trang [Releases](https://github.com/iloilee/BatchIP/releases/latest) (chỉ 1 file duy nhất, chạy trực tiếp với quyền **Administrator**).
 
 ### Tính năng chính
 
@@ -97,8 +97,8 @@ Pushing a version tag matching `v*` (e.g. `git tag v1.0.1 && git push origin v1.
 
 ### Yêu cầu & Build từ mã nguồn
 - **Visual Studio** (hỗ trợ `.NET Framework 4.8` Desktop Development).
-- Mở `BatchIPServer.sln` → chọn cấu hình **`Release`** (`Any CPU`) → **Build Solution (`Ctrl + Shift + B`)**.
-- File chạy đơn lẻ đầu ra nằm tại `BatchIPServer\bin\Release\BatchIPServer.exe`.
+- Mở `BatchIP.sln` → chọn cấu hình **`Release`** (`Any CPU`) → **Build Solution (`Ctrl + Shift + B`)**.
+- File chạy đơn lẻ đầu ra nằm tại `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Phát hành bản mới tự động (GitHub Actions)
-Mỗi khi tạo và push tag dạng `v*` (ví dụ `git tag v1.0.1 && git push origin v1.0.1`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIPServer.exe` lên GitHub Releases.
+Mỗi khi tạo và push tag dạng `v*` (ví dụ `git tag v1.4 && git push origin v1.4`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIP.exe` lên GitHub Releases.
