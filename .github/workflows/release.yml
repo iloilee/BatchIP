@@ -1,4 +1,4 @@
-name: Build and Release BatchIPServer
+name: Build and Release BatchIP
 
 on:
   push:
@@ -20,24 +20,24 @@ jobs:
         uses: microsoft/setup-msbuild@v2
 
       - name: Build Release EXE
-        run: msbuild BatchIPServer.sln /p:Configuration=Release /p:Platform="Any CPU" /t:Rebuild /v:minimal
+        run: msbuild BatchIP.sln /p:Configuration=Release /p:Platform="Any CPU" /t:Rebuild /v:minimal
 
       - name: Verify EXE output
         shell: pwsh
         run: |
-          $exe = "BatchIPServer\bin\Release\BatchIPServer.exe"
-          if (-not (Test-Path $exe)) { throw "BatchIPServer.exe not found!" }
+          $exe = "BatchIP\bin\Release\BatchIP.exe"
+          if (-not (Test-Path $exe)) { throw "BatchIP.exe not found!" }
           Get-Item $exe | Select-Object Name, Length
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BatchIPServer-exe
-          path: BatchIPServer\bin\Release\BatchIPServer.exe
+          name: BatchIP-exe
+          path: BatchIP\bin\Release\BatchIP.exe
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: BatchIPServer\bin\Release\BatchIPServer.exe
+          files: BatchIP\bin\Release\BatchIP.exe
           generate_release_notes: true

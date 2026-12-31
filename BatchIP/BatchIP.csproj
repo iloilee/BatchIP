@@ -6,8 +6,8 @@
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProjectGuid>{B7A4F2C1-8D3E-4A92-9E14-6C5B2D1F8A01}</ProjectGuid>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>BatchIPServer</RootNamespace>
-    <AssemblyName>BatchIPServer</AssemblyName>
+    <RootNamespace>BatchIP</RootNamespace>
+    <AssemblyName>BatchIP</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>

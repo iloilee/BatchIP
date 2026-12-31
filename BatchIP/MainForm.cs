@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace BatchIPServer
+namespace BatchIP
 {
     public partial class MainForm : Form
     {
@@ -91,7 +91,7 @@ namespace BatchIPServer
             }
             catch
             {
-                _appDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BatchIPServer");
+                _appDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BatchIP");
                 _backupDir = Path.Combine(_appDir, "BatchIP_Backups");
                 if (!Directory.Exists(_backupDir)) Directory.CreateDirectory(_backupDir);
             }
@@ -782,7 +782,7 @@ namespace BatchIPServer
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP Server v1.3 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog("BatchIP v1.4 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
             };
         }
 
