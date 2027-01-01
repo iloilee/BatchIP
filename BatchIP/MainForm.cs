@@ -39,30 +39,23 @@ namespace BatchIP
 
         // Controls
         private GroupBox _gbIp, _gbNet, _gbOpt;
-        private TextBox _txtSubnetBase, _txtNamePrefix, _txtGw1, _txtGw2, _txtDns1, _txtDns2, _txtLog, _txtOnboardPrefix;
-        private ComboBox _cmbSubnetMask, _cmbGwMode, _cmbOnboardCard;
-        private NumericUpDown _numStartOctet, _numOnboardOctet;
+        private TextBox _txtSubnetBase, _txtNamePrefix, _txtGw1, _txtGw2, _txtDns1, _txtDns2, _txtLog;
+        private ComboBox _cmbSubnetMask, _cmbGwMode;
+        private NumericUpDown _numStartOctet;
         private RadioButton _rbAsc, _rbDesc;
-        private CheckBox _chkRename, _chkSetDns, _chkClearOld, _chkDisableNetbios, _chkDisableFileShare, _chkDisableQoS, _chkDisableIPv6, _chkDisablePowerSave, _chkEnableIcmpFirewall, _chkShowVirtual, _chkOnboardRoot;
+        private CheckBox _chkRename, _chkSetDns, _chkClearOld, _chkDisableNetbios, _chkDisableFileShare, _chkDisableQoS, _chkDisableIPv6, _chkDisablePowerSave, _chkEnableIcmpFirewall, _chkShowVirtual;
         private ContextMenuStrip _ctxGrid;
         private Button _btnNextPrefix, _btnResetDns, _btnTestPing, _btnCheckIp, _btnRollback, _btnRefresh, _btnApply;
-        private Button _btnRoot200, _btnRoot250, _btnRoot254, _btnToggleDescCol;
+        private Button _btnToggleDescCol;
         private bool _isDescCollapsed;
         private const string DefaultLogHeaderText = "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên";
-        private Panel _pnlTop, _pnlOnboard;
+        private Panel _pnlTop;
         private FlowLayoutPanel _flwToolbarBtns;
-        private Label _lblSummary, _lblOnboardAlert, _lblStatus;
+        private Label _lblSummary, _lblStatus;
         private ProgressBar _prgStatus;
         private ToolTip _toolTip;
         private SplitContainer _splitMain;
         private DataGridView _dgv;
-
-        private sealed class AdapterChoiceItem
-        {
-            public int InterfaceIndex { get; set; }
-            public string Display { get; set; } = "";
-            public override string ToString() => Display;
-        }
 
         public MainForm()
         {
@@ -426,108 +419,6 @@ namespace BatchIP
             };
             tlpToolbar.Controls.Add(_lblSummary, 1, 0);
 
-            // --- Onboard Notification Banner & Server Root IP Selector ---
-            _pnlOnboard = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = D(66),
-                Padding = new Padding(D(16), D(4), D(16), D(4)),
-                BackColor = Color.FromArgb(255, 244, 206)
-            };
-            var tlpOnboard = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 2,
-                Margin = new Padding(0)
-            };
-            tlpOnboard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tlpOnboard.RowStyles.Add(new RowStyle(SizeType.Absolute, D(22)));
-            tlpOnboard.RowStyles.Add(new RowStyle(SizeType.Absolute, D(32)));
-
-            _lblOnboardAlert = new Label
-            {
-                Dock = DockStyle.Fill,
-                AutoEllipsis = true,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(133, 77, 14),
-                Text = "Đang quét card Onboard..."
-            };
-            tlpOnboard.Controls.Add(_lblOnboardAlert, 0, 0);
-
-            var flwOnboardRoot = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                WrapContents = false,
-                Margin = new Padding(0),
-                Padding = new Padding(0, D(2), 0, 0)
-            };
-            _chkOnboardRoot = new CheckBox
-            {
-                Text = "Đặt IP gốc Server (CCU):",
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(20, 45, 85),
-                Checked = _savedCfg.OnboardRootEnabled,
-                AutoSize = true,
-                Margin = new Padding(0, D(4), D(6), 0)
-            };
-            _cmbOnboardCard = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = regularFont,
-                Width = D(220),
-                Margin = new Padding(0, D(1), D(10), 0)
-            };
-            var lblRootOctet = new Label
-            {
-                Text = "IP gốc (.x):",
-                Font = regularFont,
-                ForeColor = Color.Black,
-                AutoSize = true,
-                Margin = new Padding(0, D(5), D(4), 0)
-            };
-            _numOnboardOctet = new NumericUpDown
-            {
-                Minimum = 1,
-                Maximum = 254,
-                Value = Math.Max(1, Math.Min(254, _savedCfg.OnboardRootOctet)),
-                Font = regularFont,
-                Width = D(54),
-                Margin = new Padding(0, D(2), D(6), 0)
-            };
-            _btnRoot200 = MakeFlatButton(".200", 0, 0, D(44), D(24), regularFont);
-            _btnRoot200.Margin = new Padding(0, D(1), D(4), 0);
-            _btnRoot250 = MakeFlatButton(".250", 0, 0, D(44), D(24), regularFont);
-            _btnRoot250.Margin = new Padding(0, D(1), D(4), 0);
-            _btnRoot254 = MakeFlatButton(".254", 0, 0, D(44), D(24), regularFont);
-            _btnRoot254.Margin = new Padding(0, D(1), D(10), 0);
-
-            var lblRootPrefix = new Label
-            {
-                Text = "Tên:",
-                Font = regularFont,
-                ForeColor = Color.Black,
-                AutoSize = true,
-                Margin = new Padding(0, D(5), D(4), 0)
-            };
-            _txtOnboardPrefix = new TextBox
-            {
-                Text = _savedCfg.OnboardRootPrefix,
-                Font = regularFont,
-                Width = D(52),
-                Margin = new Padding(0, D(2), 0, 0)
-            };
-            _toolTip.SetToolTip(_txtOnboardPrefix, "Tiền tố riêng cho card gốc (VD: on -> on200, ccu -> ccu200). Để trống để giữ tên gốc.");
-
-            flwOnboardRoot.Controls.AddRange(new Control[]
-            {
-                _chkOnboardRoot, _cmbOnboardCard, lblRootOctet, _numOnboardOctet,
-                _btnRoot200, _btnRoot250, _btnRoot254, lblRootPrefix, _txtOnboardPrefix
-            });
-            tlpOnboard.Controls.Add(flwOnboardRoot, 0, 1);
-            _pnlOnboard.Controls.Add(tlpOnboard);
-
             // --- Workspace SplitContainer ---
             var pnlWorkspace = new Panel { Dock = DockStyle.Fill, Padding = new Padding(D(14), D(6), D(14), D(10)) };
             _splitMain = new SplitContainer
@@ -644,7 +535,6 @@ namespace BatchIP
             _splitMain.Panel2.Controls.Add(pnlLogBar);
 
             this.Controls.Add(pnlWorkspace);
-            this.Controls.Add(_pnlOnboard);
             this.Controls.Add(pnlToolbar);
             this.Controls.Add(_pnlTop);
 
@@ -662,9 +552,6 @@ namespace BatchIP
             btnOpenBackup.Click += (s, e) => { try { Process.Start("explorer.exe", "\"" + _backupDir + "\""); } catch { } };
             btnClearLog.Click += (s, e) => _txtLog.Clear();
             _btnToggleDescCol.Click += (s, e) => ToggleDescColumnWidth();
-            _btnRoot200.Click += (s, e) => { _numOnboardOctet.Value = 200; RecalculatePreview(); };
-            _btnRoot250.Click += (s, e) => { _numOnboardOctet.Value = 250; RecalculatePreview(); };
-            _btnRoot254.Click += (s, e) => { _numOnboardOctet.Value = 254; RecalculatePreview(); };
         }
 
         private void WireEvents()
@@ -684,16 +571,7 @@ namespace BatchIP
 
             _txtSubnetBase.TextChanged += (s, e) => RecalculatePreview();
             _cmbSubnetMask.SelectedIndexChanged += (s, e) => RecalculatePreview();
-            _numStartOctet.ValueChanged += (s, e) =>
-            {
-                if (!_suppressEvents && _numOnboardOctet != null)
-                {
-                    _suppressEvents = true;
-                    _numOnboardOctet.Value = _numStartOctet.Value;
-                    _suppressEvents = false;
-                }
-                RecalculatePreview();
-            };
+            _numStartOctet.ValueChanged += (s, e) => RecalculatePreview();
             _rbAsc.CheckedChanged += (s, e) => RecalculatePreview();
             _rbDesc.CheckedChanged += (s, e) => RecalculatePreview();
             _chkRename.CheckedChanged += (s, e) => RecalculatePreview();
@@ -704,21 +582,6 @@ namespace BatchIP
             _chkSetDns.CheckedChanged += (s, e) => RecalculatePreview();
             _txtDns1.TextChanged += (s, e) => RecalculatePreview();
             _txtDns2.TextChanged += (s, e) => RecalculatePreview();
-
-            _chkOnboardRoot.CheckedChanged += (s, e) =>
-            {
-                if (_suppressEvents) return;
-                if (_chkOnboardRoot.Checked) EnsureSelectedOnboardRootChecked();
-                RecalculatePreview();
-            };
-            _cmbOnboardCard.SelectedIndexChanged += (s, e) =>
-            {
-                if (_suppressEvents) return;
-                if (_chkOnboardRoot.Checked) EnsureSelectedOnboardRootChecked();
-                RecalculatePreview();
-            };
-            _numOnboardOctet.ValueChanged += (s, e) => RecalculatePreview();
-            _txtOnboardPrefix.TextChanged += (s, e) => RecalculatePreview();
 
             _chkShowVirtual.CheckedChanged += async (s, e) => await RefreshAdaptersAsync();
             _btnRefresh.Click += async (s, e) => await RefreshAdaptersAsync();
@@ -792,7 +655,7 @@ namespace BatchIP
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP v1.5 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog("BatchIP v1.6 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
             };
         }
 
@@ -837,112 +700,13 @@ namespace BatchIP
             var loaded = await Task.Run(() => _net.LoadAdapters(includeVirtual));
             _adapters.Clear();
             _adapters.AddRange(loaded);
-            PopulateOnboardCardCombo();
             RecalculatePreview();
-            var onboardDetails = UpdateOnboardNotification();
-            WriteLog("Đã tải " + _adapters.Count + " card mạng.", "INFO");
-            foreach (string ob in onboardDetails)
-                WriteLog("Phát hiện Card Onboard: " + ob + " (Hãy tự đổi tên nếu cần)", "ONBOARD");
-            if (onboardDetails.Count == 0)
-                WriteLog("Không phát hiện card Onboard nào.", "INFO");
-        }
-
-        private List<string> UpdateOnboardNotification()
-        {
             var onboard = _adapters.Where(a => a.IsOnboard).ToList();
-            if (onboard.Count > 0)
-            {
-                string shortList = string.Join(" | ", onboard.Select(o => o.Name + " (" + o.CurrentIPText + ")"));
-                _lblOnboardAlert.Text = "PHÁT HIỆN " + onboard.Count + " CARD ONBOARD: " + shortList + "  —  Bạn có thể bấm [Mở Network Connections] để tự đổi tên.";
-                _pnlOnboard.BackColor = Color.FromArgb(255, 244, 206);
-                _lblOnboardAlert.ForeColor = Color.FromArgb(133, 77, 14);
-                return onboard.Select(o => o.Name + " [" + o.Description + "] (IP: " + o.CurrentIPText + " | MAC: " + o.MacAddress + ")").ToList();
-            }
-
-            _lblOnboardAlert.Text = "CARD ONBOARD: Không phát hiện card Onboard (tất cả đang nhận diện là card rời PCIe).";
-            _pnlOnboard.BackColor = Color.FromArgb(234, 241, 250);
-            _lblOnboardAlert.ForeColor = Color.FromArgb(40, 70, 110);
-            return new List<string>();
-        }
-
-        private void PopulateOnboardCardCombo()
-        {
-            if (_cmbOnboardCard == null) return;
-            int prevIdx = (_cmbOnboardCard.SelectedItem is AdapterChoiceItem prev) ? prev.InterfaceIndex : -1;
-
-            _suppressEvents = true;
-            try
-            {
-                _cmbOnboardCard.Items.Clear();
-                var ordered = _adapters
-                    .OrderByDescending(a => a.IsOnboard)
-                    .ThenBy(a => a.Status == "Up" ? 0 : 1)
-                    .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                foreach (var a in ordered)
-                {
-                    string tag = a.IsOnboard ? "[ONBOARD] " : "[Card rời] ";
-                    _cmbOnboardCard.Items.Add(new AdapterChoiceItem
-                    {
-                        InterfaceIndex = a.InterfaceIndex,
-                        Display = tag + a.Name + " (" + a.CurrentIPText + ")"
-                    });
-                }
-
-                if (_cmbOnboardCard.Items.Count == 0) return;
-
-                int targetIdx = -1;
-                if (prevIdx > 0)
-                {
-                    for (int i = 0; i < _cmbOnboardCard.Items.Count; i++)
-                    {
-                        if (((AdapterChoiceItem)_cmbOnboardCard.Items[i]).InterfaceIndex == prevIdx)
-                        {
-                            targetIdx = i;
-                            break;
-                        }
-                    }
-                }
-                if (targetIdx < 0)
-                {
-                    var preferred = _adapters.FirstOrDefault(a => a.IsOnboard && a.Status == "Up")
-                        ?? _adapters.FirstOrDefault(a => a.IsOnboard)
-                        ?? _adapters.FirstOrDefault(a => a.Status == "Up")
-                        ?? _adapters.FirstOrDefault();
-                    if (preferred != null)
-                    {
-                        for (int i = 0; i < _cmbOnboardCard.Items.Count; i++)
-                        {
-                            if (((AdapterChoiceItem)_cmbOnboardCard.Items[i]).InterfaceIndex == preferred.InterfaceIndex)
-                            {
-                                targetIdx = i;
-                                break;
-                            }
-                        }
-                    }
-                }
-                _cmbOnboardCard.SelectedIndex = targetIdx >= 0 ? targetIdx : 0;
-            }
-            finally
-            {
-                _suppressEvents = false;
-            }
-        }
-
-        private int GetSelectedOnboardRootIndex()
-        {
-            if (_chkOnboardRoot == null || !_chkOnboardRoot.Checked || _cmbOnboardCard == null)
-                return -1;
-            return (_cmbOnboardCard.SelectedItem is AdapterChoiceItem item) ? item.InterfaceIndex : -1;
-        }
-
-        private void EnsureSelectedOnboardRootChecked()
-        {
-            int idx = GetSelectedOnboardRootIndex();
-            if (idx <= 0) return;
-            var card = _adapters.FirstOrDefault(a => a.InterfaceIndex == idx);
-            if (card != null) card.Selected = true;
+            WriteLog("Đã tải " + _adapters.Count + " card mạng.", "INFO");
+            foreach (var ob in onboard)
+                WriteLog("Phát hiện Card Onboard: " + ob.Name + " [" + ob.Description + "] (IP: " + ob.CurrentIPText + " | MAC: " + ob.MacAddress + ") — Đã tô vàng & ưu tiên IP gốc", "ONBOARD");
+            if (onboard.Count == 0)
+                WriteLog("Không phát hiện card Onboard nào.", "INFO");
         }
 
         private void ToggleDescColumnWidth()
@@ -975,10 +739,6 @@ namespace BatchIP
             string gw2 = _txtGw2.Text.Trim();
             int gwModeIdx = _cmbGwMode.SelectedIndex;
 
-            int rootIfIndex = GetSelectedOnboardRootIndex();
-            int rootOctet = (int)_numOnboardOctet.Value;
-            string obPrefix = _txtOnboardPrefix.Text.Trim();
-
             string dnsText = "(Giữ nguyên)";
             if (_chkSetDns.Checked)
             {
@@ -989,26 +749,8 @@ namespace BatchIP
             foreach (var item in _adapters)
                 item.IsServerRoot = false;
 
-            var rootAdapter = (rootIfIndex > 0)
-                ? _adapters.FirstOrDefault(a => a.InterfaceIndex == rootIfIndex && a.Selected)
-                : null;
-
-            if (rootAdapter != null)
-            {
-                rootAdapter.IsServerRoot = true;
-                rootAdapter.NewIP = (baseSub != null) ? (baseSub + "." + rootOctet) : "NGOÀI DẢI (1-254)";
-                rootAdapter.PrefixLength = prefixLen;
-                rootAdapter.NewName = (renameOn && !string.IsNullOrWhiteSpace(obPrefix))
-                    ? (obPrefix + rootOctet)
-                    : rootAdapter.Name;
-                if (gwModeIdx != 4)
-                    rootAdapter.GwRole = "Gateway 1";
-                rootAdapter.NewGateway = ResolveGatewayForRow(rootAdapter.GwRole, gw1, gw2);
-                rootAdapter.NewDNS = dnsText;
-            }
-
-            int otherCount = _adapters.Count(a => a.Selected && a != rootAdapter);
-            int otherPos = 0;
+            int selCount = _adapters.Count(a => a.Selected);
+            int selPos = 0;
             int nextOctet = startOctet;
 
             foreach (var item in _adapters)
@@ -1022,12 +764,6 @@ namespace BatchIP
                     continue;
                 }
 
-                if (item == rootAdapter)
-                    continue;
-
-                while (rootAdapter != null && nextOctet == rootOctet)
-                    nextOctet += step;
-
                 int octet = nextOctet;
                 nextOctet += step;
 
@@ -1040,19 +776,19 @@ namespace BatchIP
                 switch (gwModeIdx)
                 {
                     case 0: item.GwRole = "Gateway 1"; break;
-                    case 1: item.GwRole = (rootAdapter == null && otherPos == 0) ? "Gateway 1" : "Không"; break;
+                    case 1: item.GwRole = (selPos == 0) ? "Gateway 1" : "Không"; break;
                     case 2:
-                        int half = (int)Math.Ceiling(otherCount / 2.0);
-                        item.GwRole = otherPos < half ? "Gateway 1" : "Gateway 2";
+                        int half = (int)Math.Ceiling(selCount / 2.0);
+                        item.GwRole = selPos < half ? "Gateway 1" : "Gateway 2";
                         break;
                     case 3:
-                        item.GwRole = (otherPos % 2 == 0) ? "Gateway 1" : "Gateway 2";
+                        item.GwRole = (selPos % 2 == 0) ? "Gateway 1" : "Gateway 2";
                         break;
                 }
 
                 item.NewGateway = ResolveGatewayForRow(item.GwRole, gw1, gw2);
                 item.NewDNS = dnsText;
-                otherPos++;
+                selPos++;
             }
 
             SyncItemsToGrid();
@@ -1077,7 +813,7 @@ namespace BatchIP
                     int rowIdx = _dgv.Rows.Add(
                         item.Selected,
                         item.Name,
-                        item.IsServerRoot ? (item.IsOnboard ? "GỐC · ONBOARD" : "GỐC (CCU)") : (item.IsOnboard ? "ONBOARD" : "Card rời"),
+                        item.IsOnboard ? "ONBOARD" : "Card rời",
                         statusColText,
                         item.Description,
                         item.CurrentIPText,
@@ -1112,24 +848,20 @@ namespace BatchIP
                         row.Cells["colInfo"].ToolTipText = "Card đang " + item.Status;
                     }
 
-                    if (item.IsServerRoot)
+                    if (item.IsOnboard)
                     {
-                        row.Cells["colType"].Style.BackColor = Color.FromArgb(219, 234, 254);
-                        row.Cells["colType"].Style.ForeColor = Color.FromArgb(0, 82, 164);
+                        row.Cells["colType"].Style.BackColor = Color.FromArgb(255, 236, 179);
+                        row.Cells["colType"].Style.ForeColor = Color.FromArgb(140, 74, 0);
                         row.Cells["colType"].Style.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-                    }
-                    else if (item.IsOnboard)
-                    {
-                        row.Cells["colType"].Style.BackColor = Color.FromArgb(255, 244, 206);
-                        row.Cells["colType"].Style.ForeColor = Color.FromArgb(154, 91, 0);
-                        row.Cells["colType"].Style.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+                        row.DefaultCellStyle.BackColor = item.Selected
+                            ? Color.FromArgb(255, 249, 219)
+                            : Color.FromArgb(255, 252, 235);
                     }
                     else
                     {
                         row.Cells["colType"].Style.ForeColor = Color.FromArgb(90, 98, 110);
+                        row.DefaultCellStyle.BackColor = item.Selected ? Color.FromArgb(238, 246, 255) : Color.White;
                     }
-
-                    row.DefaultCellStyle.BackColor = item.Selected ? Color.FromArgb(238, 246, 255) : Color.White;
 
                     if (item.NewIP.StartsWith("NGOÀI DẢI", StringComparison.Ordinal))
                     {
@@ -1183,13 +915,10 @@ namespace BatchIP
             }
             else
             {
-                var others = sel.Where(a => !a.IsServerRoot).ToList();
-                string range = others.Count == 0
+                string range = sel.Count == 1
                     ? sel[0].NewIP
-                    : (others.Count == 1 ? others[0].NewIP : (others[0].NewIP + " -> " + others[others.Count - 1].NewIP));
-                var rootCard = sel.FirstOrDefault(a => a.IsServerRoot);
-                string rootText = rootCard != null ? ("  |  IP gốc: " + rootCard.NewIP) : "";
-                _lblSummary.Text = "Đã chọn: " + sel.Count + " / " + _adapters.Count + " card  |  Dải IP: " + range + rootText;
+                    : (sel[0].NewIP + " -> " + sel[sel.Count - 1].NewIP);
+                _lblSummary.Text = "Đã chọn: " + sel.Count + " / " + _adapters.Count + " card  |  Dải IP: " + range;
                 _lblSummary.ForeColor = _clrPrimary;
             }
         }
@@ -1201,14 +930,6 @@ namespace BatchIP
             _txtDns1.Enabled = _chkSetDns.Checked;
             _txtDns2.Enabled = _chkSetDns.Checked;
             _btnResetDns.Enabled = _chkSetDns.Checked;
-
-            bool rootOn = _chkOnboardRoot != null && _chkOnboardRoot.Checked;
-            if (_cmbOnboardCard != null) _cmbOnboardCard.Enabled = rootOn;
-            if (_numOnboardOctet != null) _numOnboardOctet.Enabled = rootOn;
-            if (_btnRoot200 != null) _btnRoot200.Enabled = rootOn;
-            if (_btnRoot250 != null) _btnRoot250.Enabled = rootOn;
-            if (_btnRoot254 != null) _btnRoot254.Enabled = rootOn;
-            if (_txtOnboardPrefix != null) _txtOnboardPrefix.Enabled = rootOn && _chkRename.Checked;
         }
 
         private void SwapAdapterOrder(int direction)
@@ -1340,9 +1061,7 @@ namespace BatchIP
             {
                 string gwStr = string.IsNullOrWhiteSpace(it.NewGateway) ? "Không Gateway" : ("Gateway " + it.NewGateway);
                 string nmStr = _chkRename.Checked ? (" -> [" + it.NewName + "]") : "";
-                string onStr = it.IsServerRoot
-                    ? " [IP GỐC SERVER]"
-                    : (it.IsOnboard ? " [CARD ONBOARD]" : "");
+                string onStr = it.IsOnboard ? " [CARD ONBOARD]" : "";
                 return " - " + it.Name + nmStr + " : " + it.NewIP + "/" + it.PrefixLength + " (" + gwStr + ")" + onStr;
             }));
 
@@ -1390,10 +1109,7 @@ namespace BatchIP
                 Gateway1 = _txtGw1.Text.Trim(),
                 Gateway2 = _txtGw2.Text.Trim(),
                 Dns1 = _txtDns1.Text.Trim(),
-                Dns2 = _txtDns2.Text.Trim(),
-                OnboardRootEnabled = _chkOnboardRoot != null && _chkOnboardRoot.Checked,
-                OnboardRootOctet = _numOnboardOctet != null ? (int)_numOnboardOctet.Value : 200,
-                OnboardRootPrefix = _txtOnboardPrefix != null ? _txtOnboardPrefix.Text.Trim() : "on"
+                Dns2 = _txtDns2.Text.Trim()
             };
 
             SetBusy(true, "Đang sao lưu và áp dụng cấu hình...", 0, selectedSnapshot.Count, critical: true);
@@ -1670,8 +1386,8 @@ namespace BatchIP
             _ctxGrid = new ContextMenuStrip(this.components);
             _ctxGrid.Font = new Font("Segoe UI", 9F);
 
-            var mnuSetRoot = new ToolStripMenuItem("Đặt làm Card gốc Server (CCU)");
-            mnuSetRoot.Click += (s, e) => SetSelectedAdapterAsServerRoot();
+            var mnuMoveTop = new ToolStripMenuItem("Đưa lên đầu bảng (Nhận IP gốc)");
+            mnuMoveTop.Click += (s, e) => MoveSelectedAdapterToTop();
 
             var mnuBlink = new ToolStripMenuItem("Nháy cổng NIC này");
             mnuBlink.Click += async (s, e) => await BlinkSelectedAdapterAsync();
@@ -1693,7 +1409,7 @@ namespace BatchIP
 
             _ctxGrid.Items.AddRange(new ToolStripItem[]
             {
-                mnuSetRoot,
+                mnuMoveTop,
                 mnuBlink,
                 new ToolStripSeparator(),
                 mnuCopyIp,
@@ -1722,31 +1438,21 @@ namespace BatchIP
             return (idx >= 0 && idx < _adapters.Count) ? _adapters[idx] : null;
         }
 
-        private void SetSelectedAdapterAsServerRoot()
+        private void MoveSelectedAdapterToTop()
         {
             var it = GetSelectedGridAdapter();
-            if (it == null || _cmbOnboardCard == null || _chkOnboardRoot == null) return;
+            if (it == null) return;
 
-            _suppressEvents = true;
-            try
-            {
-                it.Selected = true;
-                _chkOnboardRoot.Checked = true;
-                for (int i = 0; i < _cmbOnboardCard.Items.Count; i++)
-                {
-                    if (_cmbOnboardCard.Items[i] is AdapterChoiceItem ch && ch.InterfaceIndex == it.InterfaceIndex)
-                    {
-                        _cmbOnboardCard.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
-            finally
-            {
-                _suppressEvents = false;
-            }
+            it.Selected = true;
+            _adapters.Remove(it);
+            _adapters.Insert(0, it);
             RecalculatePreview();
-            WriteLog("Đã chọn [" + it.Name + "] làm Card gốc Server (CCU).", "INFO");
+            if (_dgv.Rows.Count > 0)
+            {
+                _dgv.ClearSelection();
+                _dgv.Rows[0].Selected = true;
+            }
+            WriteLog("Đã đưa [" + it.Name + "] lên đầu bảng để nhận IP gốc.", "INFO");
         }
 
         private void CopySelectedAdapterField(Func<AdapterItem, string> selector, string label)
@@ -1952,7 +1658,6 @@ namespace BatchIP
             _isCriticalBusy = busy && critical;
 
             if (_pnlTop != null) _pnlTop.Enabled = !busy;
-            if (_pnlOnboard != null) _pnlOnboard.Enabled = !busy;
             if (_flwToolbarBtns != null) _flwToolbarBtns.Enabled = !busy;
             if (_dgv != null) _dgv.Enabled = !busy;
 

@@ -170,6 +170,7 @@ namespace BatchIP
 
             return list
                 .OrderBy(a => a.Status == "Up" ? 0 : 1)
+                .ThenBy(a => a.IsOnboard ? 0 : 1)
                 .ThenByDescending(a => a.SpeedBps)
                 .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
