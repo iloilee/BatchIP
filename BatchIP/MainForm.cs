@@ -48,7 +48,8 @@ namespace BatchIP
         private Button _btnNextPrefix, _btnResetDns, _btnTestPing, _btnCheckIp, _btnRollback, _btnRefresh, _btnApply;
         private Button _btnRoot200, _btnRoot250, _btnRoot254, _btnToggleDescCol;
         private bool _isDescCollapsed;
-        private Panel _pnlTop, _pnlOnboard, _pnlStatus;
+        private const string DefaultLogHeaderText = "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên";
+        private Panel _pnlTop, _pnlOnboard;
         private FlowLayoutPanel _flwToolbarBtns;
         private Label _lblSummary, _lblOnboardAlert, _lblStatus;
         private ProgressBar _prgStatus;
@@ -77,6 +78,7 @@ namespace BatchIP
             this.MinimumSize = new Size(Math.Min(D(1020), workArea.Width - 20), Math.Min(D(620), workArea.Height - 20));
             this.Size = new Size(targetW, targetH);
             CenterOnScreen(workArea);
+            this.WindowState = FormWindowState.Maximized;
 
             string exeDir = Path.GetDirectoryName(Application.ExecutablePath);
             _appDir = string.IsNullOrEmpty(exeDir) ? AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\') : exeDir;
@@ -117,7 +119,7 @@ namespace BatchIP
             _pnlTop = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = D(306),
+                Height = D(238),
                 Padding = new Padding(D(10), D(8), D(10), D(4))
             };
 
@@ -127,9 +129,9 @@ namespace BatchIP
                 ColumnCount = 3,
                 RowCount = 1
             };
-            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
-            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
-            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36F));
+            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 31F));
+            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 31F));
+            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
             tlpTop.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             _pnlTop.Controls.Add(tlpTop);
 
@@ -311,31 +313,54 @@ namespace BatchIP
             _gbOpt = CreateCard("3. Tối ưu Server && Thao tác");
             tlpTop.Controls.Add(_gbOpt, 2, 0);
 
-            var tlpOpt = MakeCardGrid(10);
+            var tlpOpt = MakeCardGrid(4);
             tlpOpt.ColumnCount = 1;
             tlpOpt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            for (int r = 0; r < 8; r++) tlpOpt.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            tlpOpt.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            tlpOpt.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpOpt.RowStyles.Add(new RowStyle(SizeType.Absolute, D(34)));
             tlpOpt.RowStyles.Add(new RowStyle(SizeType.Absolute, D(38)));
             _gbOpt.Controls.Add(tlpOpt);
 
-            _chkClearOld = MakeFlowOptionCheck("Xóa sạch IP && Gateway cũ trước khi gán", true, regularFont);
-            _chkDisableNetbios = MakeFlowOptionCheck("Tắt NetBIOS over TCP/IP", true, regularFont);
-            _chkDisableFileShare = MakeFlowOptionCheck("Tắt File and Printer Sharing for Microsoft Networks", true, regularFont);
-            _chkDisableQoS = MakeFlowOptionCheck("Tắt QoS Packet Scheduler", true, regularFont);
-            _chkDisableIPv6 = MakeFlowOptionCheck("Tắt IPv6 (Internet Protocol Version 6)", true, regularFont);
-            _chkDisablePowerSave = MakeFlowOptionCheck("Tắt tiết kiệm điện NIC (Power Saving / EEE)", false, regularFont);
-            _chkEnableIcmpFirewall = MakeFlowOptionCheck("Mở Ping (ICMPv4) trên Windows Firewall", false, regularFont);
-            _chkShowVirtual = MakeFlowOptionCheck("Hiện cả card ảo (VMware, Hyper-V, VPN...)", false, regularFont);
+            var tlpOptChecks = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                ColumnCount = 2,
+                RowCount = 4,
+                Margin = new Padding(0)
+            };
+            tlpOptChecks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpOptChecks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            for (int r = 0; r < 4; r++) tlpOptChecks.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            tlpOpt.Controls.Add(_chkClearOld, 0, 0);
-            tlpOpt.Controls.Add(_chkDisableNetbios, 0, 1);
-            tlpOpt.Controls.Add(_chkDisableFileShare, 0, 2);
-            tlpOpt.Controls.Add(_chkDisableQoS, 0, 3);
-            tlpOpt.Controls.Add(_chkDisableIPv6, 0, 4);
-            tlpOpt.Controls.Add(_chkDisablePowerSave, 0, 5);
-            tlpOpt.Controls.Add(_chkEnableIcmpFirewall, 0, 6);
-            tlpOpt.Controls.Add(_chkShowVirtual, 0, 7);
+            _chkClearOld = MakeFlowOptionCheck("Xóa IP && Gateway cũ", true, regularFont);
+            _chkDisableNetbios = MakeFlowOptionCheck("Tắt NetBIOS over TCP/IP", true, regularFont);
+            _chkDisableFileShare = MakeFlowOptionCheck("Tắt File && Printer Sharing", true, regularFont);
+            _chkDisableQoS = MakeFlowOptionCheck("Tắt QoS Packet Scheduler", true, regularFont);
+            _chkDisableIPv6 = MakeFlowOptionCheck("Tắt IPv6", true, regularFont);
+            _chkDisablePowerSave = MakeFlowOptionCheck("Tắt tiết kiệm điện NIC", false, regularFont);
+            _chkEnableIcmpFirewall = MakeFlowOptionCheck("Mở Ping (ICMPv4) Firewall", false, regularFont);
+            _chkShowVirtual = MakeFlowOptionCheck("Hiện cả card ảo (VM, VPN...)", false, regularFont);
+
+            _toolTip.SetToolTip(_chkClearOld, "Xóa sạch IP & Gateway cũ trước khi gán");
+            _toolTip.SetToolTip(_chkDisableNetbios, "Tắt NetBIOS over TCP/IP");
+            _toolTip.SetToolTip(_chkDisableFileShare, "Tắt File and Printer Sharing for Microsoft Networks");
+            _toolTip.SetToolTip(_chkDisableQoS, "Tắt QoS Packet Scheduler");
+            _toolTip.SetToolTip(_chkDisableIPv6, "Tắt IPv6 (Internet Protocol Version 6)");
+            _toolTip.SetToolTip(_chkDisablePowerSave, "Tắt tiết kiệm điện NIC (Power Saving / EEE)");
+            _toolTip.SetToolTip(_chkEnableIcmpFirewall, "Mở Ping (ICMPv4) trên Windows Firewall");
+            _toolTip.SetToolTip(_chkShowVirtual, "Hiện cả card ảo (VMware, Hyper-V, VPN...)");
+
+            tlpOptChecks.Controls.Add(_chkClearOld, 0, 0);
+            tlpOptChecks.Controls.Add(_chkDisableNetbios, 0, 1);
+            tlpOptChecks.Controls.Add(_chkDisableFileShare, 0, 2);
+            tlpOptChecks.Controls.Add(_chkDisableQoS, 0, 3);
+            tlpOptChecks.Controls.Add(_chkDisableIPv6, 1, 0);
+            tlpOptChecks.Controls.Add(_chkDisablePowerSave, 1, 1);
+            tlpOptChecks.Controls.Add(_chkEnableIcmpFirewall, 1, 2);
+            tlpOptChecks.Controls.Add(_chkShowVirtual, 1, 3);
+            tlpOpt.Controls.Add(tlpOptChecks, 0, 0);
 
             var pnlActionRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
             pnlActionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
@@ -352,11 +377,11 @@ namespace BatchIP
             pnlActionRow.Controls.Add(_btnCheckIp, 0, 0);
             pnlActionRow.Controls.Add(_btnRollback, 1, 0);
             pnlActionRow.Controls.Add(_btnRefresh, 2, 0);
-            tlpOpt.Controls.Add(pnlActionRow, 0, 8);
+            tlpOpt.Controls.Add(pnlActionRow, 0, 2);
 
             _btnApply = MakeGridButton("ÁP DỤNG", new Font("Segoe UI", 10F, FontStyle.Bold), true);
             _btnApply.Margin = new Padding(0, D(2), 0, 0);
-            tlpOpt.Controls.Add(_btnApply, 0, 9);
+            tlpOpt.Controls.Add(_btnApply, 0, 3);
 
             // =========================================================================
             // Middle Toolbar (FlowLayout + Right Summary Label)
@@ -565,30 +590,43 @@ namespace BatchIP
             BuildGridContextMenu();
             _splitMain.Panel1.Controls.Add(_dgv);
 
-            // Log Header + Box
+            // Log Header + Box (Merged status & ProgressBar into dark header to expand CMD log)
             var pnlLogBar = new Panel { Dock = DockStyle.Top, Height = D(30), BackColor = Color.FromArgb(34, 38, 46), Padding = new Padding(D(8), D(3), D(6), D(3)) };
-            var tlpLogBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
+            var tlpLogBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
             tlpLogBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tlpLogBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             tlpLogBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             tlpLogBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             pnlLogBar.Controls.Add(tlpLogBar);
 
-            tlpLogBar.Controls.Add(new Label
+            _lblStatus = new Label
             {
-                Text = "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên",
+                Text = DefaultLogHeaderText,
                 ForeColor = Color.FromArgb(200, 210, 224),
                 Font = new Font("Segoe UI", 8.5F),
                 TextAlign = ContentAlignment.MiddleLeft,
                 AutoEllipsis = true,
                 Dock = DockStyle.Fill
-            }, 0, 0);
+            };
+            tlpLogBar.Controls.Add(_lblStatus, 0, 0);
+
+            _prgStatus = new ProgressBar
+            {
+                Width = D(180),
+                Height = D(16),
+                Visible = false,
+                Style = ProgressBarStyle.Continuous,
+                Anchor = AnchorStyles.Right,
+                Margin = new Padding(D(8), D(4), D(8), D(4))
+            };
+            tlpLogBar.Controls.Add(_prgStatus, 1, 0);
 
             var btnOpenBackup = MakeAutoToolbarButton("Mở thư mục Backup", new Font("Segoe UI", 8F));
             var btnClearLog = MakeAutoToolbarButton("Xóa Log", new Font("Segoe UI", 8F));
             btnOpenBackup.Margin = new Padding(D(4), 0, D(4), 0);
             btnClearLog.Margin = new Padding(0);
-            tlpLogBar.Controls.Add(btnOpenBackup, 1, 0);
-            tlpLogBar.Controls.Add(btnClearLog, 2, 0);
+            tlpLogBar.Controls.Add(btnOpenBackup, 2, 0);
+            tlpLogBar.Controls.Add(btnClearLog, 3, 0);
 
             _txtLog = new TextBox
             {
@@ -605,35 +643,7 @@ namespace BatchIP
             _splitMain.Panel2.Controls.Add(_txtLog);
             _splitMain.Panel2.Controls.Add(pnlLogBar);
 
-            // --- Bottom Status & Progress Strip ---
-            _pnlStatus = new Panel
-            {
-                Dock = DockStyle.Bottom,
-                Height = D(28),
-                BackColor = Color.FromArgb(234, 240, 248),
-                Padding = new Padding(D(14), D(4), D(14), D(4))
-            };
-            _lblStatus = new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = "Sẵn sàng",
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular),
-                ForeColor = Color.FromArgb(40, 58, 82),
-                TextAlign = ContentAlignment.MiddleLeft,
-                AutoEllipsis = true
-            };
-            _prgStatus = new ProgressBar
-            {
-                Dock = DockStyle.Right,
-                Width = D(210),
-                Visible = false,
-                Style = ProgressBarStyle.Continuous
-            };
-            _pnlStatus.Controls.Add(_lblStatus);
-            _pnlStatus.Controls.Add(_prgStatus);
-
             this.Controls.Add(pnlWorkspace);
-            this.Controls.Add(_pnlStatus);
             this.Controls.Add(_pnlOnboard);
             this.Controls.Add(pnlToolbar);
             this.Controls.Add(_pnlTop);
@@ -782,7 +792,7 @@ namespace BatchIP
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP v1.4 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog("BatchIP v1.5 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
             };
         }
 
@@ -1949,8 +1959,19 @@ namespace BatchIP
             if (!busy)
                 UpdateInputStates();
 
-            if (_lblStatus != null && statusText != null)
-                _lblStatus.Text = statusText;
+            if (_lblStatus != null)
+            {
+                if (busy && !string.IsNullOrEmpty(statusText))
+                {
+                    _lblStatus.Text = statusText;
+                    _lblStatus.ForeColor = Color.FromArgb(125, 211, 252);
+                }
+                else if (!busy)
+                {
+                    _lblStatus.Text = DefaultLogHeaderText;
+                    _lblStatus.ForeColor = Color.FromArgb(200, 210, 224);
+                }
+            }
 
             if (_prgStatus != null)
             {
