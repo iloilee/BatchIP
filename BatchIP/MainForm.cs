@@ -890,8 +890,8 @@ namespace BatchIP
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
                 WriteLog(L.T(
-                    "BatchIP v2.4 sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'",
-                    "BatchIP v2.4 ready. Next prefix: '" + _txtNamePrefix.Text + "'"), "INFO");
+                    "BatchIP v2.5 sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'",
+                    "BatchIP v2.5 ready. Next prefix: '" + _txtNamePrefix.Text + "'"), "INFO");
 
                 var remoteTools = _net.DetectActiveRemoteTools();
                 if (remoteTools.Count > 0)
@@ -997,8 +997,8 @@ namespace BatchIP
             }
 
             this.Text = L.T(
-                "BatchIP v2.4 - Cấu Hình IP, Gateway, DNS & Tối Ưu Card Mạng",
-                "BatchIP v2.4 - Bulk IP, Gateway, DNS & Network Adapter Optimizer");
+                "BatchIP v2.5 - Cấu Hình IP, Gateway, DNS & Tối Ưu Card Mạng",
+                "BatchIP v2.5 - Bulk IP, Gateway, DNS & Network Adapter Optimizer");
 
             if (_gbIp != null) _gbIp.Text = L.T("1. Dải IP && Sinh số thứ tự", "1. IP Range && Sequencing");
             if (_gbNet != null) _gbNet.Text = L.T("2. Gateway && DNS", "2. Gateway && DNS");
@@ -1170,7 +1170,7 @@ namespace BatchIP
             SyncGridEditsToItems();
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("==========================================================================");
-            sb.AppendLine("BatchIP v2.4 — " + L.T("BÁO CÁO CẤU HÌNH IP CARD MẠNG", "NETWORK ADAPTER IP REPORT"));
+            sb.AppendLine("BatchIP v2.5 — " + L.T("BÁO CÁO CẤU HÌNH IP CARD MẠNG", "NETWORK ADAPTER IP REPORT"));
             sb.AppendLine(L.T("Máy tính: ", "Hostname: ") + Environment.MachineName + "   |   " + L.T("Thời gian: ", "Timestamp: ") + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
             sb.AppendLine("==========================================================================");
             sb.AppendLine();
