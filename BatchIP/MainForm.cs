@@ -58,8 +58,10 @@ namespace BatchIP
         private CheckBox _chkRename, _chkSetDns, _chkClearOld, _chkDisableNetbios, _chkDisableFileShare, _chkDisableQoS, _chkDisableIPv6, _chkDisablePowerSave, _chkEnableIcmpFirewall, _chkShowVirtual;
         private ContextMenuStrip _ctxGrid;
         private Button _btnNextPrefix, _btnTestPing, _btnCheckIp, _btnRollback, _btnRefresh, _btnApply;
+        private Button _btnProfileServer, _btnProfilePc;
         private Button _btnToggleDescCol;
         private bool _isDescCollapsed;
+        private bool _isServerProfile = true;
         private int _pinnedRootInterfaceIndex = -1;
         private const string DefaultLogHeaderText = "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên";
         private Panel _pnlTop;
@@ -135,42 +137,41 @@ namespace BatchIP
                 ColumnCount = 3,
                 RowCount = 1
             };
-            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
-            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
-            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 37F));
+            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
+            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
+            tlpTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36F));
             tlpTop.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             _pnlTop.Controls.Add(tlpTop);
 
             // =========================================================================
-            // Card 1: Dải IP & Sinh số thứ tự (4 dòng căn thẳng cột trái)
+            // Card 1: Dải IP & Sinh số thứ tự (4 dòng giãn đều căn thẳng cột trái)
             // =========================================================================
             _gbIp = CreateCard("1. Dải IP && Sinh số thứ tự");
             tlpTop.Controls.Add(_gbIp, 0, 0);
 
-            var tlpIp = MakeCardGrid(5);
+            var tlpIp = MakeCardGrid(4);
             tlpIp.ColumnCount = 2;
-            tlpIp.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(78)));
+            tlpIp.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(76)));
             tlpIp.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            for (int r = 0; r < 4; r++) tlpIp.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            tlpIp.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            for (int r = 0; r < 4; r++) tlpIp.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
             _gbIp.Controls.Add(tlpIp);
 
             // Row 0: Dải mạng + Subnet Mask + preset nhanh .1 / .254
             tlpIp.Controls.Add(MakeCellLabel("Dải mạng:", regularFont), 0, 0);
-            var pnlSubRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = new Padding(0, 1, 0, 3), Height = D(28) };
+            var pnlSubRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(76)));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(30)));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(40)));
-            _txtSubnetBase = new TextBox { Text = _savedCfg.SubnetBase, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, D(4), 0) };
-            _cmbSubnetMask = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, D(4), 0) };
+            _txtSubnetBase = new TextBox { Text = _savedCfg.SubnetBase, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
+            _cmbSubnetMask = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
             _cmbSubnetMask.Items.AddRange(new object[] { "255.255.255.0 (/24)", "255.255.0.0 (/16)", "255.255.255.128 (/25)", "255.255.255.192 (/26)" });
             _cmbSubnetMask.SelectedItem = _savedCfg.SubnetMask;
             if (_cmbSubnetMask.SelectedIndex < 0) _cmbSubnetMask.SelectedIndex = 0;
             var btnSub1 = MakeGridButton(".1", regularFont);
             var btnSub254 = MakeGridButton(".254", regularFont);
-            btnSub1.Margin = new Padding(0, 1, D(3), 1);
-            btnSub254.Margin = new Padding(0, 1, 0, 1);
+            btnSub1.Margin = new Padding(0, D(1), D(3), D(1));
+            btnSub254.Margin = new Padding(0, D(1), 0, D(1));
             _toolTip.SetToolTip(btnSub1, "Đặt nhanh dải 192.168.1.");
             _toolTip.SetToolTip(btnSub254, "Đặt nhanh dải 192.168.254.");
             pnlSubRow.Controls.Add(_txtSubnetBase, 0, 0);
@@ -181,7 +182,7 @@ namespace BatchIP
 
             // Row 1: IP bắt đầu + Tăng/Giảm
             tlpIp.Controls.Add(MakeCellLabel("IP bắt đầu:", regularFont), 0, 1);
-            var flwStart = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = new Padding(0, 1, 0, 3) };
+            var flwStart = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, WrapContents = false, Margin = new Padding(0, D(6), 0, D(2)) };
             _numStartOctet = new NumericUpDown
             {
                 Minimum = 1,
@@ -199,7 +200,7 @@ namespace BatchIP
 
             // Row 2: Preset IP
             tlpIp.Controls.Add(MakeCellLabel("Preset IP:", regularFont), 0, 2);
-            var pnlSeqBtns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 1, 0, 3), Height = D(27) };
+            var pnlSeqBtns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
             pnlSeqBtns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             pnlSeqBtns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             var btnSeq200 = MakeGridButton(".200, .201, .202...", regularFont);
@@ -210,7 +211,7 @@ namespace BatchIP
             pnlSeqBtns.Controls.Add(btnSeq253, 1, 0);
             tlpIp.Controls.Add(pnlSeqBtns, 1, 2);
 
-            // Row 3: [x] Đổi tên + Tiền tố + Xoay ký tự
+            // Row 3: [x] Đổi tên + Tiền tố + Xoay ký tự (xanh đồng bộ ÁP DỤNG)
             _chkRename = new CheckBox
             {
                 Text = "Đổi tên:",
@@ -219,12 +220,12 @@ namespace BatchIP
                 Checked = true,
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, D(4), 0, 0)
+                Margin = new Padding(0)
             };
             _toolTip.SetToolTip(_chkRename, "Đổi tên card theo IP (VD: z200, z201, z202...)");
             tlpIp.Controls.Add(_chkRename, 0, 3);
 
-            var pnlRenameRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 1, 0, 0), Height = D(27) };
+            var pnlRenameRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(4), 0, D(2)) };
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(48)));
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -235,10 +236,10 @@ namespace BatchIP
                 ForeColor = Color.Black,
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, D(3), D(4), 0)
+                Margin = new Padding(0, 0, D(4), 0)
             };
-            _txtNamePrefix = new TextBox { Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 0) };
-            _btnNextPrefix = MakeGridButton("Xoay ký tự", regularFont);
+            _txtNamePrefix = new TextBox { Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
+            _btnNextPrefix = MakeGridButton("Xoay ký tự", new Font("Segoe UI", 9F, FontStyle.Bold), true);
             _btnNextPrefix.Margin = new Padding(D(6), 0, 0, 0);
             pnlRenameRow.Controls.Add(lblPrefix, 0, 0);
             pnlRenameRow.Controls.Add(_txtNamePrefix, 1, 0);
@@ -246,25 +247,21 @@ namespace BatchIP
             tlpIp.Controls.Add(pnlRenameRow, 1, 3);
 
             // =========================================================================
-            // Card 2: Gateway & DNS (Mẫu B — Căn thẳng cột trái + 1 dòng DNS preset)
+            // Card 2: Gateway & DNS (4 dòng giãn đều + ghi rõ Gateway 1 / Gateway 2)
             // =========================================================================
             _gbNet = CreateCard("2. Gateway && DNS");
             tlpTop.Controls.Add(_gbNet, 1, 0);
 
-            var tlpNet = MakeCardGrid(5);
+            var tlpNet = MakeCardGrid(4);
             tlpNet.ColumnCount = 2;
-            tlpNet.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(64)));
+            tlpNet.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(76)));
             tlpNet.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tlpNet.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            tlpNet.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            tlpNet.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            tlpNet.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpNet.RowStyles.Add(new RowStyle(SizeType.Absolute, D(30)));
+            for (int r = 0; r < 4; r++) tlpNet.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
             _gbNet.Controls.Add(tlpNet);
 
             // Row 0: Chế độ Gateway (3 chế độ gọn chuẩn)
             tlpNet.Controls.Add(MakeCellLabel("Chế độ:", regularFont), 0, 0);
-            _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 4) };
+            _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _cmbGwMode.Items.AddRange(new object[]
             {
                 "Tất cả dùng chung 1 Gateway",
@@ -274,23 +271,23 @@ namespace BatchIP
             _cmbGwMode.SelectedIndex = 0;
             tlpNet.Controls.Add(_cmbGwMode, 1, 0);
 
-            // Row 1: GW 1 + GW 2 song song trên 1 hàng
-            tlpNet.Controls.Add(MakeCellLabel("GW 1:", regularFont), 0, 1);
-            var pnlGws = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 1, 0, 4), Height = D(28) };
-            pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46F));
+            // Row 1: Gateway 1 + Gateway 2 song song trên 1 hàng
+            tlpNet.Controls.Add(MakeCellLabel("Gateway 1:", regularFont), 0, 1);
+            var pnlGws = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
+            pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
             pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54F));
-            _txtGw1 = new TextBox { Text = _savedCfg.Gateway1, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 0) };
+            pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
+            _txtGw1 = new TextBox { Text = _savedCfg.Gateway1, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             var lblGw2 = new Label
             {
-                Text = "GW 2:",
+                Text = "Gateway 2:",
                 Font = regularFont,
                 ForeColor = Color.Black,
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
-                Margin = new Padding(D(8), D(3), D(4), 0)
+                Margin = new Padding(D(8), 0, D(4), 0)
             };
-            _txtGw2 = new TextBox { Text = _savedCfg.Gateway2, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 0) };
+            _txtGw2 = new TextBox { Text = _savedCfg.Gateway2, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _toolTip.SetToolTip(_txtGw2, "Chỉ mở khi chọn chế độ 2 Gateway (Tự chỉnh từng card trên bảng)");
             pnlGws.Controls.Add(_txtGw1, 0, 0);
             pnlGws.Controls.Add(lblGw2, 1, 0);
@@ -306,31 +303,31 @@ namespace BatchIP
                 Checked = true,
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, D(4), 0, D(2))
+                Margin = new Padding(0)
             };
             tlpNet.Controls.Add(_chkSetDns, 0, 2);
 
-            var pnlDnsRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 2, 0, 2), Height = D(28) };
+            var pnlDnsRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36F));
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
-            _cmbDnsPreset = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 1, D(4), 0) };
+            _cmbDnsPreset = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
             foreach (var p in DnsPresets) _cmbDnsPreset.Items.Add(p.Name);
-            _txtDns1 = new TextBox { Text = _savedCfg.Dns1, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(D(2), 1, D(2), 0) };
-            _txtDns2 = new TextBox { Text = _savedCfg.Dns2, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(D(2), 1, 0, 0) };
+            _txtDns1 = new TextBox { Text = _savedCfg.Dns1, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, D(2), 0) };
+            _txtDns2 = new TextBox { Text = _savedCfg.Dns2, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, 0, 0) };
             _cmbDnsPreset.SelectedIndex = FindDnsPresetIndex(_savedCfg.Dns1, _savedCfg.Dns2);
             pnlDnsRow.Controls.Add(_cmbDnsPreset, 0, 0);
             pnlDnsRow.Controls.Add(_txtDns1, 1, 0);
             pnlDnsRow.Controls.Add(_txtDns2, 2, 0);
             tlpNet.Controls.Add(pnlDnsRow, 1, 2);
 
-            // Row 4: Action bar đáy (trạng thái động + nút Test Ping mạng cùng màu ÁP DỤNG)
-            var pnlNetAction = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, D(4), 0, 0) };
+            // Row 3: Action bar đáy (trạng thái động + nút Test Ping mạng cùng màu ÁP DỤNG)
+            var pnlNetAction = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, D(4), 0, D(2)) };
             pnlNetAction.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             pnlNetAction.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             _lblNetModeHint = new Label
             {
-                Text = "Tất cả card dùng GW1 + DNS",
+                Text = "Tất cả card dùng Gateway 1 + DNS",
                 Font = new Font("Segoe UI", 8.2F),
                 ForeColor = _clrTextMuted,
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -338,19 +335,47 @@ namespace BatchIP
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0, 0, D(8), 0)
             };
-            _btnTestPing = MakeFlatButton("Test Ping mạng", 0, 0, D(120), D(27), new Font("Segoe UI", 9F, FontStyle.Bold), isPrimary: true);
+            _btnTestPing = MakeFlatButton("Test Ping mạng", 0, 0, D(122), D(30), new Font("Segoe UI", 9F, FontStyle.Bold), isPrimary: true);
+            _btnTestPing.Anchor = AnchorStyles.Right;
             _btnTestPing.Margin = new Padding(0);
             _toolTip.SetToolTip(_btnTestPing, "Kiểm tra Ping tới Gateway và 8.8.8.8");
             pnlNetAction.Controls.Add(_lblNetModeHint, 0, 0);
             pnlNetAction.Controls.Add(_btnTestPing, 1, 0);
-            tlpNet.Controls.Add(pnlNetAction, 0, 4);
+            tlpNet.Controls.Add(pnlNetAction, 0, 3);
             tlpNet.SetColumnSpan(pnlNetAction, 2);
 
             // =========================================================================
-            // Card 3: Tối ưu & Thao tác
+            // Card 3: Tối ưu & Thao tác (+ nút chọn nhanh Server | PC cá nhân góc phải)
             // =========================================================================
+            var pnlCard3Host = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
             _gbOpt = CreateCard("3. Tối ưu && Thao tác");
-            tlpTop.Controls.Add(_gbOpt, 2, 0);
+            pnlCard3Host.Controls.Add(_gbOpt);
+
+            var pnlProfile = new TableLayoutPanel
+            {
+                Size = new Size(D(146), D(22)),
+                ColumnCount = 2,
+                RowCount = 1,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                Margin = new Padding(0),
+                Padding = new Padding(0),
+                BackColor = Color.FromArgb(241, 245, 249)
+            };
+            pnlProfile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46F));
+            pnlProfile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54F));
+            pnlProfile.Location = new Point(pnlCard3Host.Width - pnlProfile.Width - D(12), 0);
+
+            _btnProfileServer = MakeGridButton("Server", new Font("Segoe UI", 8F, FontStyle.Bold), true);
+            _btnProfilePc = MakeGridButton("PC cá nhân", new Font("Segoe UI", 8F, FontStyle.Regular), false);
+            _btnProfileServer.Margin = new Padding(0);
+            _btnProfilePc.Margin = new Padding(0);
+            _toolTip.SetToolTip(_btnProfileServer, "Tối ưu cho Server / máy chạy 24/7");
+            _toolTip.SetToolTip(_btnProfilePc, "Giữ File Sharing, IPv6, NetBIOS & tên card gốc cho PC cá nhân");
+            pnlProfile.Controls.Add(_btnProfileServer, 0, 0);
+            pnlProfile.Controls.Add(_btnProfilePc, 1, 0);
+            pnlCard3Host.Controls.Add(pnlProfile);
+            pnlProfile.BringToFront();
+            tlpTop.Controls.Add(pnlCard3Host, 2, 0);
 
             var tlpOpt = MakeCardGrid(4);
             tlpOpt.ColumnCount = 1;
@@ -378,7 +403,7 @@ namespace BatchIP
             _chkDisableFileShare = MakeFlowOptionCheck("Tắt File && Printer Sharing", true, regularFont);
             _chkDisableQoS = MakeFlowOptionCheck("Tắt QoS Packet Scheduler", true, regularFont);
             _chkDisableIPv6 = MakeFlowOptionCheck("Tắt IPv6", true, regularFont);
-            _chkDisablePowerSave = MakeFlowOptionCheck("Tắt tiết kiệm điện NIC", true, regularFont);
+            _chkDisablePowerSave = MakeFlowOptionCheck("Tắt tiết kiệm điện card mạng", true, regularFont);
             _chkEnableIcmpFirewall = MakeFlowOptionCheck("Mở Ping (ICMPv4) Firewall", false, regularFont);
             _chkShowVirtual = MakeFlowOptionCheck("Hiện cả card ảo (VM, VPN...)", false, regularFont);
 
@@ -387,7 +412,7 @@ namespace BatchIP
             _toolTip.SetToolTip(_chkDisableFileShare, "Tắt File and Printer Sharing for Microsoft Networks");
             _toolTip.SetToolTip(_chkDisableQoS, "Tắt QoS Packet Scheduler");
             _toolTip.SetToolTip(_chkDisableIPv6, "Tắt IPv6 (Internet Protocol Version 6)");
-            _toolTip.SetToolTip(_chkDisablePowerSave, "Tắt tiết kiệm điện NIC (Power Saving / EEE)");
+            _toolTip.SetToolTip(_chkDisablePowerSave, "Tắt tiết kiệm điện card mạng (Power Saving / EEE)");
             _toolTip.SetToolTip(_chkEnableIcmpFirewall, "Mở Ping (ICMPv4) trên Windows Firewall");
             _toolTip.SetToolTip(_chkShowVirtual, "Hiện cả card ảo (VMware, Hyper-V, VPN...)");
 
@@ -408,7 +433,7 @@ namespace BatchIP
 
             _btnCheckIp = MakeGridButton("Check trùng IP", regularFont);
             _btnRollback = MakeGridButton("Khôi phục (Rollback)", regularFont);
-            _btnRefresh = MakeGridButton("Tải lại NIC", regularFont);
+            _btnRefresh = MakeGridButton("Quét lại card", regularFont);
             _btnCheckIp.Margin = new Padding(0, 0, D(4), 0);
             _btnRollback.Margin = new Padding(D(2), 0, D(2), 0);
             _btnRefresh.Margin = new Padding(D(4), 0, 0, 0);
@@ -443,10 +468,10 @@ namespace BatchIP
             var btnUnselectAll = MakeAutoToolbarButton("Bỏ chọn hết", regularFont);
             var btnMoveUp = MakeAutoToolbarButton("Lên thứ tự", regularFont);
             var btnMoveDown = MakeAutoToolbarButton("Xuống thứ tự", regularFont);
-            var btnBlink = MakeAutoToolbarButton("Nháy cổng NIC", regularFont);
+            var btnBlink = MakeAutoToolbarButton("Nháy cổng mạng", regularFont);
             var btnOpenNcpa = MakeAutoToolbarButton("Mở Network Connections", regularFont);
-            _btnToggleDescCol = MakeAutoToolbarButton("Thu gọn NIC", regularFont);
-            _toolTip.SetToolTip(_btnToggleDescCol, "Thu gọn hoặc mở rộng cột Phần cứng NIC (hoặc kéo trực tiếp viền tiêu đề cột)");
+            _btnToggleDescCol = MakeAutoToolbarButton("Thu gọn phần cứng", regularFont);
+            _toolTip.SetToolTip(_btnToggleDescCol, "Thu gọn hoặc mở rộng cột Tên phần cứng (hoặc kéo trực tiếp viền tiêu đề cột)");
             _flwToolbarBtns.Controls.AddRange(new Control[]
             {
                 btnSelectAll, btnSelectUp, btnUnselectAll, btnMoveUp, btnMoveDown, btnBlink, btnOpenNcpa, _btnToggleDescCol
@@ -510,7 +535,7 @@ namespace BatchIP
             _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCurrName", HeaderText = "Tên hiện tại", Width = D(95), ReadOnly = true });
             _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colType", HeaderText = "Loại card", Width = D(104), ReadOnly = true });
             _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colInfo", HeaderText = "Trạng thái · Tốc độ", Width = D(135), ReadOnly = true });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colDesc", HeaderText = "Phần cứng NIC", Width = D(220), MinimumWidth = D(60), ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Resizable = DataGridViewTriState.True });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colDesc", HeaderText = "Tên phần cứng", Width = D(220), MinimumWidth = D(60), ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Resizable = DataGridViewTriState.True });
             _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCurrIp", HeaderText = "IP hiện tại", Width = D(138), ReadOnly = true });
             _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewName", HeaderText = "Tên mới", Width = D(82) });
             _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewIP", HeaderText = "IP mới", Width = D(118) });
@@ -602,6 +627,8 @@ namespace BatchIP
 
         private void WireEvents()
         {
+            _btnProfileServer.Click += (s, e) => ApplyOptimizationProfile(true);
+            _btnProfilePc.Click += (s, e) => ApplyOptimizationProfile(false);
             _btnNextPrefix.Click += (s, e) =>
             {
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_txtNamePrefix.Text.Trim(), Array.Empty<string>());
@@ -721,7 +748,7 @@ namespace BatchIP
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP v1.9 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog("BatchIP v2.0 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
             };
         }
 
@@ -782,7 +809,36 @@ namespace BatchIP
             if (col == null) return;
             _isDescCollapsed = !_isDescCollapsed;
             col.Width = _isDescCollapsed ? D(80) : D(240);
-            _btnToggleDescCol.Text = _isDescCollapsed ? "Mở rộng NIC" : "Thu gọn NIC";
+            _btnToggleDescCol.Text = _isDescCollapsed ? "Mở rộng phần cứng" : "Thu gọn phần cứng";
+        }
+
+        private void ApplyOptimizationProfile(bool isServer)
+        {
+            _isServerProfile = isServer;
+            _suppressEvents = true;
+            try
+            {
+                _chkClearOld.Checked = true;
+                _chkDisablePowerSave.Checked = true;
+                _chkDisableNetbios.Checked = isServer;
+                _chkDisableFileShare.Checked = isServer;
+                _chkDisableQoS.Checked = isServer;
+                _chkDisableIPv6.Checked = isServer;
+                _chkRename.Checked = isServer;
+            }
+            finally
+            {
+                _suppressEvents = false;
+            }
+
+            ApplyButtonStyle(_btnProfileServer, isServer);
+            ApplyButtonStyle(_btnProfilePc, !isServer);
+            _btnProfileServer.Font = new Font("Segoe UI", 8F, isServer ? FontStyle.Bold : FontStyle.Regular);
+            _btnProfilePc.Font = new Font("Segoe UI", 8F, !isServer ? FontStyle.Bold : FontStyle.Regular);
+
+            UpdateInputStates();
+            RecalculatePreview();
+            WriteLog("Đã chuyển cấu hình tối ưu sang chế độ: " + (isServer ? "Server" : "PC cá nhân"), "INFO");
         }
 
         private void RecalculatePreview()
@@ -901,9 +957,9 @@ namespace BatchIP
             if (_lblNetModeHint == null || _cmbGwMode == null) return;
             switch (_cmbGwMode.SelectedIndex)
             {
-                case 0: _lblNetModeHint.Text = "Tất cả card dùng GW1 + DNS"; break;
-                case 1: _lblNetModeHint.Text = "Card đầu: GW1 + DNS · Còn lại: chỉ IP + Subnet"; break;
-                default: _lblNetModeHint.Text = "Đang bật chế độ 2 Gateway (chỉnh trên bảng)"; break;
+                case 0: _lblNetModeHint.Text = "Tất cả card dùng Gateway 1 + DNS"; break;
+                case 1: _lblNetModeHint.Text = "Card đầu: Gateway 1 + DNS · Còn lại: chỉ IP + Subnet"; break;
+                default: _lblNetModeHint.Text = "Đang bật 2 Gateway (tự chỉnh từng card trên bảng)"; break;
             }
         }
 
@@ -1201,7 +1257,7 @@ namespace BatchIP
             if (_chkDisableFileShare.Checked) optsList.Add("Tắt File & Printer Sharing");
             if (_chkDisableQoS.Checked) optsList.Add("Tắt QoS Packet Scheduler");
             if (_chkDisableIPv6.Checked) optsList.Add("Tắt IPv6");
-            if (_chkDisablePowerSave.Checked) optsList.Add("Tắt tiết kiệm điện NIC");
+            if (_chkDisablePowerSave.Checked) optsList.Add("Tắt tiết kiệm điện card mạng");
             if (_chkEnableIcmpFirewall.Checked) optsList.Add("Mở Ping (ICMPv4) trên Windows Firewall");
             string optText = optsList.Count > 0 ? string.Join(", ", optsList) : "Không";
             string dnsSummary = dnsServers.Count > 0 ? string.Join(", ", dnsServers) : "Giữ nguyên";
@@ -1519,7 +1575,7 @@ namespace BatchIP
             var mnuMoveTop = new ToolStripMenuItem("Đưa lên đầu bảng (Nhận IP gốc)");
             mnuMoveTop.Click += (s, e) => MoveSelectedAdapterToTop();
 
-            var mnuBlink = new ToolStripMenuItem("Nháy cổng NIC này");
+            var mnuBlink = new ToolStripMenuItem("Nháy cổng mạng này");
             mnuBlink.Click += async (s, e) => await BlinkSelectedAdapterAsync();
 
             var mnuCopyIp = new ToolStripMenuItem("Copy IP hiện tại");
@@ -1583,7 +1639,7 @@ namespace BatchIP
                 _dgv.ClearSelection();
                 _dgv.Rows[0].Selected = true;
             }
-            WriteLog("Đã đưa [" + it.Name + "] lên đầu bảng để nhận IP gốc (chỉ tô vàng card này).", "INFO");
+            WriteLog("Đã đưa [" + it.Name + "] lên đầu bảng để nhận IP gốc.", "INFO");
         }
 
         private void CopySelectedAdapterField(Func<AdapterItem, string> selector, string label)
