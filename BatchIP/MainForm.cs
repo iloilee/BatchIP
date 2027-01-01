@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -158,20 +159,27 @@ namespace BatchIP
 
             // Row 0: Dải mạng + Subnet Mask + preset nhanh .1 / .254
             tlpIp.Controls.Add(MakeCellLabel("Dải mạng:", regularFont), 0, 0);
-            var pnlSubRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
+            var pnlSubRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = new Padding(0, D(2), 0, D(2)) };
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(76)));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(30)));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(40)));
-            _txtSubnetBase = new TextBox { Text = _savedCfg.SubnetBase, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
-            _cmbSubnetMask = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
+            _txtSubnetBase = new TextBox { Text = _savedCfg.SubnetBase, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
+            _cmbSubnetMask = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
             _cmbSubnetMask.Items.AddRange(new object[] { "255.255.255.0 (/24)", "255.255.0.0 (/16)", "255.255.255.128 (/25)", "255.255.255.192 (/26)" });
             _cmbSubnetMask.SelectedItem = _savedCfg.SubnetMask;
             if (_cmbSubnetMask.SelectedIndex < 0) _cmbSubnetMask.SelectedIndex = 0;
+            int subRowCtrlH = Math.Max(_cmbSubnetMask.PreferredHeight, D(24));
             var btnSub1 = MakeGridButton(".1", regularFont);
             var btnSub254 = MakeGridButton(".254", regularFont);
-            btnSub1.Margin = new Padding(0, D(1), D(3), D(1));
-            btnSub254.Margin = new Padding(0, D(1), 0, D(1));
+            btnSub1.Dock = DockStyle.None;
+            btnSub254.Dock = DockStyle.None;
+            btnSub1.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            btnSub254.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            btnSub1.Height = subRowCtrlH;
+            btnSub254.Height = subRowCtrlH;
+            btnSub1.Margin = new Padding(0, 0, D(3), 0);
+            btnSub254.Margin = new Padding(0);
             _toolTip.SetToolTip(btnSub1, "Đặt nhanh dải 192.168.1.");
             _toolTip.SetToolTip(btnSub254, "Đặt nhanh dải 192.168.254.");
             pnlSubRow.Controls.Add(_txtSubnetBase, 0, 0);
@@ -211,8 +219,8 @@ namespace BatchIP
             pnlSeqBtns.Controls.Add(btnSeq253, 1, 0);
             tlpIp.Controls.Add(pnlSeqBtns, 1, 2);
 
-            // Row 3: [x] Đổi tên + Tiền tố + Xoay ký tự (xanh đồng bộ ÁP DỤNG)
-            _chkRename = new CheckBox
+            // Row 3: [x] Đổi tên + Tiền tố + Xoay ký tự (căn đồng tâm + xanh đồng bộ ÁP DỤNG)
+            _chkRename = new ModernCheckBox(_dpiScale)
             {
                 Text = "Đổi tên:",
                 Font = regularFont,
@@ -225,7 +233,7 @@ namespace BatchIP
             _toolTip.SetToolTip(_chkRename, "Đổi tên card theo IP (VD: z200, z201, z202...)");
             tlpIp.Controls.Add(_chkRename, 0, 3);
 
-            var pnlRenameRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(4), 0, D(2)) };
+            var pnlRenameRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(2), 0, D(2)) };
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(48)));
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -238,8 +246,11 @@ namespace BatchIP
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(0, 0, D(4), 0)
             };
-            _txtNamePrefix = new TextBox { Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
+            _txtNamePrefix = new TextBox { Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _btnNextPrefix = MakeGridButton("Xoay ký tự", new Font("Segoe UI", 9F, FontStyle.Bold), true);
+            _btnNextPrefix.Dock = DockStyle.None;
+            _btnNextPrefix.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            _btnNextPrefix.Height = Math.Max(_txtNamePrefix.PreferredHeight + D(2), D(26));
             _btnNextPrefix.Margin = new Padding(D(6), 0, 0, 0);
             pnlRenameRow.Controls.Add(lblPrefix, 0, 0);
             pnlRenameRow.Controls.Add(_txtNamePrefix, 1, 0);
@@ -261,7 +272,7 @@ namespace BatchIP
 
             // Row 0: Chế độ Gateway (3 chế độ gọn chuẩn)
             tlpNet.Controls.Add(MakeCellLabel("Chế độ:", regularFont), 0, 0);
-            _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
+            _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _cmbGwMode.Items.AddRange(new object[]
             {
                 "Tất cả dùng chung 1 Gateway",
@@ -273,11 +284,11 @@ namespace BatchIP
 
             // Row 1: Gateway 1 + Gateway 2 song song trên 1 hàng
             tlpNet.Controls.Add(MakeCellLabel("Gateway 1:", regularFont), 0, 1);
-            var pnlGws = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
+            var pnlGws = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(2), 0, D(2)) };
             pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
             pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
-            _txtGw1 = new TextBox { Text = _savedCfg.Gateway1, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
+            _txtGw1 = new TextBox { Text = _savedCfg.Gateway1, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             var lblGw2 = new Label
             {
                 Text = "Gateway 2:",
@@ -287,7 +298,7 @@ namespace BatchIP
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(D(8), 0, D(4), 0)
             };
-            _txtGw2 = new TextBox { Text = _savedCfg.Gateway2, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
+            _txtGw2 = new TextBox { Text = _savedCfg.Gateway2, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _toolTip.SetToolTip(_txtGw2, "Chỉ mở khi chọn chế độ 2 Gateway (Tự chỉnh từng card trên bảng)");
             pnlGws.Controls.Add(_txtGw1, 0, 0);
             pnlGws.Controls.Add(lblGw2, 1, 0);
@@ -295,7 +306,7 @@ namespace BatchIP
             tlpNet.Controls.Add(pnlGws, 1, 1);
 
             // Row 2: [x] DNS + Preset ComboBox + DNS 1 + DNS 2 trên 1 hàng duy nhất
-            _chkSetDns = new CheckBox
+            _chkSetDns = new ModernCheckBox(_dpiScale)
             {
                 Text = "DNS:",
                 Font = regularFont,
@@ -307,14 +318,14 @@ namespace BatchIP
             };
             tlpNet.Controls.Add(_chkSetDns, 0, 2);
 
-            var pnlDnsRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
+            var pnlDnsRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(2), 0, D(2)) };
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36F));
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
-            _cmbDnsPreset = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
+            _cmbDnsPreset = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
             foreach (var p in DnsPresets) _cmbDnsPreset.Items.Add(p.Name);
-            _txtDns1 = new TextBox { Text = _savedCfg.Dns1, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, D(2), 0) };
-            _txtDns2 = new TextBox { Text = _savedCfg.Dns2, Font = regularFont, Dock = DockStyle.Fill, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, 0, 0) };
+            _txtDns1 = new TextBox { Text = _savedCfg.Dns1, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, D(2), 0) };
+            _txtDns2 = new TextBox { Text = _savedCfg.Dns2, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, 0, 0) };
             _cmbDnsPreset.SelectedIndex = FindDnsPresetIndex(_savedCfg.Dns1, _savedCfg.Dns2);
             pnlDnsRow.Controls.Add(_cmbDnsPreset, 0, 0);
             pnlDnsRow.Controls.Add(_txtDns1, 1, 0);
@@ -713,6 +724,19 @@ namespace BatchIP
             };
 
             _dgv.DataError += (s, e) => { e.ThrowException = false; };
+            _dgv.CellPainting += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && _dgv.Columns[e.ColumnIndex].Name == "colSelect")
+                {
+                    e.PaintBackground(e.ClipBounds, true);
+                    bool isChecked = e.FormattedValue is bool b && b;
+                    int boxSize = D(15);
+                    int x = e.CellBounds.X + (e.CellBounds.Width - boxSize) / 2;
+                    int y = e.CellBounds.Y + (e.CellBounds.Height - boxSize) / 2;
+                    DrawBlueCheckBox(e.Graphics, new Rectangle(x, y, boxSize, boxSize), isChecked, false, _dgv.Enabled);
+                    e.Handled = true;
+                }
+            };
             _dgv.CellMouseDown += (s, e) =>
             {
                 if (e.Button == MouseButtons.Right && e.RowIndex >= 0 && !_isBusy)
@@ -748,7 +772,7 @@ namespace BatchIP
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP v2.0 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog("BatchIP v2.0.1 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
             };
         }
 
@@ -2018,7 +2042,7 @@ namespace BatchIP
             AutoEllipsis = true
         };
 
-        private CheckBox MakeFlowOptionCheck(string text, bool isChecked, Font font) => new CheckBox
+        private CheckBox MakeFlowOptionCheck(string text, bool isChecked, Font font) => new ModernCheckBox(_dpiScale)
         {
             Text = text,
             Font = font,
@@ -2027,6 +2051,109 @@ namespace BatchIP
             AutoSize = true,
             Margin = new Padding(0, D(1), 0, D(2))
         };
+
+        internal static void DrawBlueCheckBox(Graphics g, Rectangle rect, bool isChecked, bool isHovered, bool isEnabled)
+        {
+            var oldSmooth = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            try
+            {
+                float radius = Math.Max(2f, rect.Width * 0.22f);
+                using (var path = CreateRoundedRect(rect, radius))
+                {
+                    if (isChecked)
+                    {
+                        Color fill = !isEnabled
+                            ? Color.FromArgb(158, 197, 236)
+                            : (isHovered ? Color.FromArgb(0, 82, 164) : Color.FromArgb(0, 102, 204));
+                        using (var br = new SolidBrush(fill))
+                            g.FillPath(br, path);
+
+                        float penW = Math.Max(1.6f, rect.Width * 0.14f);
+                        using (var pen = new Pen(Color.White, penW) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                        {
+                            var pts = new[]
+                            {
+                                new PointF(rect.X + rect.Width * 0.22f, rect.Y + rect.Height * 0.52f),
+                                new PointF(rect.X + rect.Width * 0.43f, rect.Y + rect.Height * 0.73f),
+                                new PointF(rect.X + rect.Width * 0.78f, rect.Y + rect.Height * 0.28f)
+                            };
+                            g.DrawLines(pen, pts);
+                        }
+                    }
+                    else
+                    {
+                        using (var br = new SolidBrush(isEnabled ? Color.White : Color.FromArgb(242, 244, 247)))
+                            g.FillPath(br, path);
+                        Color border = !isEnabled
+                            ? Color.FromArgb(197, 205, 214)
+                            : (isHovered ? Color.FromArgb(0, 102, 204) : Color.FromArgb(140, 149, 159));
+                        using (var pen = new Pen(border, 1.25f))
+                            g.DrawPath(pen, path);
+                    }
+                }
+            }
+            finally
+            {
+                g.SmoothingMode = oldSmooth;
+            }
+        }
+
+        private static GraphicsPath CreateRoundedRect(Rectangle rect, float radius)
+        {
+            var path = new GraphicsPath();
+            float d = radius * 2f;
+            float r = rect.X + rect.Width - 1f;
+            float b = rect.Y + rect.Height - 1f;
+            path.AddArc(rect.X, rect.Y, d, d, 180, 90);
+            path.AddArc(r - d, rect.Y, d, d, 270, 90);
+            path.AddArc(r - d, b - d, d, d, 0, 90);
+            path.AddArc(rect.X, b - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        private sealed class ModernCheckBox : CheckBox
+        {
+            private readonly float _dpi;
+            private bool _hovered;
+
+            public ModernCheckBox(float dpiScale)
+            {
+                _dpi = dpiScale;
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
+                Cursor = Cursors.Hand;
+                UseMnemonic = true;
+            }
+
+            protected override void OnMouseEnter(EventArgs e) { _hovered = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { _hovered = false; Invalidate(); base.OnMouseLeave(e); }
+
+            public override Size GetPreferredSize(Size proposedSize)
+            {
+                int box = (int)Math.Round(15 * _dpi);
+                int gap = (int)Math.Round(6 * _dpi);
+                var ts = TextRenderer.MeasureText(Text ?? "", Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine);
+                return new Size(box + gap + ts.Width + 4, Math.Max(box + 4, ts.Height + 4));
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Color bg = Parent != null ? Parent.BackColor : BackColor;
+                using (var br = new SolidBrush(bg))
+                    e.Graphics.FillRectangle(br, ClientRectangle);
+
+                int box = (int)Math.Round(15 * _dpi);
+                int gap = (int)Math.Round(6 * _dpi);
+                int y = (Height - box) / 2;
+                var boxRect = new Rectangle(1, y, box, box);
+                DrawBlueCheckBox(e.Graphics, boxRect, Checked, _hovered, Enabled);
+
+                var textRect = new Rectangle(boxRect.Right + gap, 0, Math.Max(0, Width - boxRect.Right - gap), Height);
+                Color fg = Enabled ? ForeColor : Color.FromArgb(148, 163, 184);
+                TextRenderer.DrawText(e.Graphics, Text ?? "", Font, textRect, fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            }
+        }
 
         private Button MakeGridButton(string text, Font font, bool isPrimary = false)
         {
