@@ -31,13 +31,13 @@
 - Download the standalone **`BatchIP.exe`** from [GitHub Releases (Latest)](https://github.com/iloilee/BatchIP/releases/latest).
 - No installation required — run directly **as Administrator**.
 
-### Key Features (`v2.2`)
+### Key Features (`v2.3`)
 
 1. **Modern Maximized UI, Bilingual (`VI | EN`) & Profiles**
    - Opens **maximized** with a compact 3-card top layout and expanded live CMD log.
-   - Instant **`VI | EN`** language switcher (default `VI`, persisted in `BatchIP_Config.json`).
-   - Quick **`Server | Personal PC`** optimization preset toggle (`Server` disables NetBIOS, File Sharing, QoS, IPv6 & enables rename; `Personal PC` keeps them safe for home/office machines).
+   - Compact **`VI | EN`** language switcher (default `VI`, persisted in `BatchIP_Config.json`) and **`Server | PC`** optimization preset pill (`Server` disables NetBIOS, File Sharing, QoS, IPv6 & enables rename; `PC` keeps them safe for home/office machines).
    - High-DPI crisp Fluent blue checkboxes across cards and table rows.
+   - **15-column grid with full borders & group divider**: splits Current State (`Sel`, `Current Name`, `Type`, `Status · Speed`, `Hardware`, **`MAC Address`**, `Current IP`, **`Current GW`**) from New Config (`New Name`, `New IP`, `Prefix`, `Gateway Role`, `New Gateway`, `Metric`, `New DNS`) so everything fits edge-to-edge on Full HD.
 
 2. **Smart Adapter & NIC Teaming Detection**
    - Automatically displays **Windows Server NIC Teaming** (`Multiplexor`) adapters even when *Show virtual adapters* is unchecked, tagged with a blue **`NIC Team`** badge.
@@ -63,7 +63,7 @@
 3. Output binary: `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Automated Releases (GitHub Actions)
-Pushing a version tag matching `v*` (e.g. `git tag v2.2 && git push origin v2.2`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIP.exe` to GitHub Releases.
+Pushing a version tag matching `v*` (e.g. `git tag v2.3 && git push origin v2.3`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIP.exe` to GitHub Releases.
 
 ---
 
@@ -76,12 +76,12 @@ Pushing a version tag matching `v*` (e.g. `git tag v2.2 && git push origin v2.2`
 ### Tải nhanh (GitHub Releases)
 - Tải file chạy đơn lẻ **`BatchIP.exe`** mới nhất tại trang [Releases](https://github.com/iloilee/BatchIP/releases/latest) (chạy trực tiếp với quyền **Administrator**, không cần cài đặt).
 
-### Tính năng nổi bật (`v2.2`)
+### Tính năng nổi bật (`v2.3`)
 
-1. **Giao diện tối ưu toàn màn hình, Song ngữ `VI | EN` & Preset nhanh**
+1. **Giao diện tối ưu toàn màn hình, Song ngữ `VI | EN` & Bảng 15 cột có viền rõ nét**
    - Tự động mở **full màn hình** với 3 khung cấu hình cân đối và vùng Log CMD tối rộng rãi.
-   - Chuyển nhanh ngôn ngữ **`VI | EN`** ngay trên góc phải Card 3 (mặc định **`VI`**, tự lưu vào `BatchIP_Config.json`).
-   - Nút chọn nhanh **`Server | PC cá nhân`** (Server tối ưu mạng 24/7; PC cá nhân giữ nguyên File Sharing, IPv6, NetBIOS và tên card gốc).
+   - Cụm nút gọn **`VI | EN`** (mặc định **`VI`**, tự lưu vào `BatchIP_Config.json`) và **`Server | PC`** trên góc phải Card 3.
+   - **Bảng 15 cột trải kín ngang màn hình** có **viền đầy đủ & vách ngăn tách 2 nhóm**: vế *Hiện trạng* (`Chọn`, `Tên hiện tại`, `Loại card`, `Trạng thái · Tốc độ`, `Tên phần cứng`, **`MAC Address`**, `IP hiện tại`, **`GW hiện tại`**) và vế *Cấu hình mới* (`Tên mới`, `IP mới`, `Prefix`, `Chọn Gateway`, `Gateway mới`, `Metric`, `DNS mới`).
    - Hệ thống nút tick xanh `#0066cc` sắc nét đồng nhất trên toàn giao diện.
 
 2. **Nhận diện Card mạng & NIC Teaming thông minh**
@@ -108,4 +108,4 @@ Pushing a version tag matching `v*` (e.g. `git tag v2.2 && git push origin v2.2`
 - File đầu ra: `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Phát hành bản mới tự động (GitHub Actions)
-Mỗi khi push tag dạng `v*` (ví dụ `git tag v2.2 && git push origin v2.2`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIP.exe` lên GitHub Releases.
+Mỗi khi push tag dạng `v*` (ví dụ `git tag v2.3 && git push origin v2.3`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIP.exe` lên GitHub Releases.

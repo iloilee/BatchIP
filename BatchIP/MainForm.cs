@@ -372,7 +372,7 @@ namespace BatchIP
 
             var pnlProfile = new TableLayoutPanel
             {
-                Size = new Size(D(150), D(22)),
+                Size = new Size(D(98), D(22)),
                 ColumnCount = 2,
                 RowCount = 1,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
@@ -380,12 +380,12 @@ namespace BatchIP
                 Padding = new Padding(0),
                 BackColor = Color.FromArgb(241, 245, 249)
             };
-            pnlProfile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46F));
             pnlProfile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54F));
+            pnlProfile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46F));
             pnlProfile.Location = new Point(pnlCard3Host.Width - pnlProfile.Width - D(12), 0);
 
             _btnProfileServer = MakeGridButton("Server", new Font("Segoe UI", 8F, FontStyle.Bold), true);
-            _btnProfilePc = MakeGridButton("PC cá nhân", new Font("Segoe UI", 8F, FontStyle.Regular), false);
+            _btnProfilePc = MakeGridButton("PC", new Font("Segoe UI", 8F, FontStyle.Regular), false);
             _btnProfileServer.Margin = new Padding(0);
             _btnProfilePc.Margin = new Padding(0);
             _toolTip.SetToolTip(_btnProfileServer, "Tối ưu cho Server / máy chạy 24/7");
@@ -405,7 +405,7 @@ namespace BatchIP
             };
             pnlLang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             pnlLang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            pnlLang.Location = new Point(pnlProfile.Left - pnlLang.Width - D(6), 0);
+            pnlLang.Location = new Point(pnlProfile.Left - pnlLang.Width - D(5), 0);
 
             _btnLangVi = MakeGridButton("VI", new Font("Segoe UI", 8F, !L.IsEn ? FontStyle.Bold : FontStyle.Regular), !L.IsEn);
             _btnLangEn = MakeGridButton("EN", new Font("Segoe UI", 8F, L.IsEn ? FontStyle.Bold : FontStyle.Regular), L.IsEn);
@@ -564,8 +564,8 @@ namespace BatchIP
                 AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None,
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.FixedSingle,
-                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
-                GridColor = Color.FromArgb(230, 235, 242),
+                CellBorderStyle = DataGridViewCellBorderStyle.Single,
+                GridColor = Color.FromArgb(220, 227, 236),
                 EnableHeadersVisualStyles = false,
                 ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single,
                 ColumnHeadersHeight = D(34),
@@ -578,23 +578,38 @@ namespace BatchIP
             _dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(25, 38, 56);
             _dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
 
-            _dgv.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colSelect", HeaderText = "Chọn", Width = D(50) });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCurrName", HeaderText = "Tên hiện tại", Width = D(95), ReadOnly = true });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colType", HeaderText = "Loại card", Width = D(104), ReadOnly = true });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colInfo", HeaderText = "Trạng thái · Tốc độ", Width = D(135), ReadOnly = true });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colDesc", HeaderText = "Tên phần cứng", Width = D(220), MinimumWidth = D(60), ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Resizable = DataGridViewTriState.True });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCurrIp", HeaderText = "IP hiện tại", Width = D(138), ReadOnly = true });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewName", HeaderText = "Tên mới", Width = D(82) });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewIP", HeaderText = "IP mới", Width = D(118) });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPrefix", HeaderText = "Prefix", Width = D(56) });
+            _dgv.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colSelect", HeaderText = "Chọn", Width = D(42) });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCurrName", HeaderText = "Tên hiện tại", Width = D(84), ReadOnly = true });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colType", HeaderText = "Loại card", Width = D(78), ReadOnly = true });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colInfo", HeaderText = "Trạng thái · Tốc độ", Width = D(122), ReadOnly = true });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colDesc", HeaderText = "Tên phần cứng", Width = D(175), MinimumWidth = D(60), ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Resizable = DataGridViewTriState.True });
 
-            var colGwRole = new DataGridViewComboBoxColumn { Name = "colGwRole", HeaderText = "Chọn Gateway", Width = D(108) };
+            var colMac = new DataGridViewTextBoxColumn { Name = "colMac", HeaderText = "MAC Address", Width = D(130), ReadOnly = true };
+            colMac.DefaultCellStyle.Font = new Font("Consolas", 8.5F);
+            colMac.DefaultCellStyle.ForeColor = Color.FromArgb(51, 65, 85);
+            _dgv.Columns.Add(colMac);
+
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCurrIp", HeaderText = "IP hiện tại", Width = D(118), ReadOnly = true });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCurrGw", HeaderText = "GW hiện tại", Width = D(104), ReadOnly = true });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewName", HeaderText = "Tên mới", Width = D(68) });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewIP", HeaderText = "IP mới", Width = D(104) });
+
+            var colPrefix = new DataGridViewTextBoxColumn { Name = "colPrefix", HeaderText = "Prefix", Width = D(48) };
+            colPrefix.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colPrefix.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            _dgv.Columns.Add(colPrefix);
+
+            var colGwRole = new DataGridViewComboBoxColumn { Name = "colGwRole", HeaderText = "Chọn Gateway", Width = D(96) };
             colGwRole.Items.AddRange("Gateway 1", "Gateway 2", "Không");
             _dgv.Columns.Add(colGwRole);
 
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewGW", HeaderText = "Gateway mới", Width = D(114), ReadOnly = true });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colMetric", HeaderText = "Metric", Width = D(72) });
-            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewDNS", HeaderText = "DNS mới", Width = D(116), ReadOnly = true });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewGW", HeaderText = "Gateway mới", Width = D(100), ReadOnly = true });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colMetric", HeaderText = "Metric", Width = D(64) });
+            _dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "colNewDNS", HeaderText = "DNS mới", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = D(116), ReadOnly = true });
+
+            var newHeaderBg = Color.FromArgb(226, 236, 248);
+            foreach (var colName in new[] { "colNewName", "colNewIP", "colPrefix", "colGwRole", "colNewGW", "colMetric", "colNewDNS" })
+                _dgv.Columns[colName].HeaderCell.Style.BackColor = newHeaderBg;
 
             BuildGridContextMenu();
             _splitMain.Panel1.Controls.Add(_dgv);
@@ -765,7 +780,9 @@ namespace BatchIP
             _dgv.DataError += (s, e) => { e.ThrowException = false; };
             _dgv.CellPainting += (s, e) =>
             {
-                if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && _dgv.Columns[e.ColumnIndex].Name == "colSelect")
+                if (e.ColumnIndex < 0) return;
+                string paintCol = _dgv.Columns[e.ColumnIndex].Name;
+                if (e.RowIndex >= 0 && paintCol == "colSelect")
                 {
                     e.PaintBackground(e.ClipBounds, true);
                     bool isChecked = e.FormattedValue is bool b && b;
@@ -773,6 +790,16 @@ namespace BatchIP
                     int x = e.CellBounds.X + (e.CellBounds.Width - boxSize) / 2;
                     int y = e.CellBounds.Y + (e.CellBounds.Height - boxSize) / 2;
                     DrawBlueCheckBox(e.Graphics, new Rectangle(x, y, boxSize, boxSize), isChecked, false, _dgv.Enabled);
+                    e.Handled = true;
+                }
+                else if (paintCol == "colCurrGw" && e.RowIndex >= -1)
+                {
+                    e.Paint(e.ClipBounds, DataGridViewPaintParts.All);
+                    using (var pen = new Pen(Color.FromArgb(148, 179, 216), 2f))
+                    {
+                        int x = e.CellBounds.Right - 1;
+                        e.Graphics.DrawLine(pen, x, e.CellBounds.Top, x, e.CellBounds.Bottom);
+                    }
                     e.Handled = true;
                 }
             };
@@ -812,8 +839,8 @@ namespace BatchIP
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
                 WriteLog(L.T(
-                    "BatchIP v2.2 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'",
-                    "BatchIP v2.2 (C# Native) ready. Next prefix: '" + _txtNamePrefix.Text + "'"), "INFO");
+                    "BatchIP v2.3 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'",
+                    "BatchIP v2.3 (C# Native) ready. Next prefix: '" + _txtNamePrefix.Text + "'"), "INFO");
 
                 var remoteTools = _net.DetectActiveRemoteTools();
                 if (remoteTools.Count > 0)
@@ -881,7 +908,7 @@ namespace BatchIP
             var col = _dgv?.Columns["colDesc"];
             if (col == null) return;
             _isDescCollapsed = !_isDescCollapsed;
-            col.Width = _isDescCollapsed ? D(80) : D(240);
+            col.Width = _isDescCollapsed ? D(72) : D(175);
             _btnToggleDescCol.Text = _isDescCollapsed
                 ? L.T("Mở rộng phần cứng", "Expand HW")
                 : L.T("Thu gọn phần cứng", "Compact HW");
@@ -914,8 +941,8 @@ namespace BatchIP
             }
 
             this.Text = L.T(
-                "BatchIP v2.2 - Cấu Hình IP, Gateway, DNS & Tối Ưu Card Mạng",
-                "BatchIP v2.2 - Bulk IP, Gateway, DNS & Network Adapter Optimizer");
+                "BatchIP v2.3 - Cấu Hình IP, Gateway, DNS & Tối Ưu Card Mạng",
+                "BatchIP v2.3 - Bulk IP, Gateway, DNS & Network Adapter Optimizer");
 
             if (_gbIp != null) _gbIp.Text = L.T("1. Dải IP && Sinh số thứ tự", "1. IP Range && Sequencing");
             if (_gbNet != null) _gbNet.Text = L.T("2. Gateway && DNS", "2. Gateway && DNS");
@@ -937,7 +964,7 @@ namespace BatchIP
             if (_btnTestPing != null) _btnTestPing.Text = L.T("Test Ping mạng", "Test Ping");
 
             if (_btnProfileServer != null) _btnProfileServer.Text = "Server";
-            if (_btnProfilePc != null) _btnProfilePc.Text = L.T("PC cá nhân", "Personal PC");
+            if (_btnProfilePc != null) _btnProfilePc.Text = "PC";
 
             if (_chkClearOld != null) _chkClearOld.Text = L.T("Xóa IP && Gateway cũ", "Clear old IP && Gateway");
             if (_chkDisableNetbios != null) _chkDisableNetbios.Text = L.T("Tắt NetBIOS over TCP/IP", "Disable NetBIOS over TCP/IP");
@@ -1004,7 +1031,9 @@ namespace BatchIP
                     _dgv.Columns["colType"].HeaderText = L.T("Loại card", "Type");
                     _dgv.Columns["colInfo"].HeaderText = L.T("Trạng thái · Tốc độ", "Status · Speed");
                     _dgv.Columns["colDesc"].HeaderText = L.T("Tên phần cứng", "Hardware");
+                    _dgv.Columns["colMac"].HeaderText = "MAC Address";
                     _dgv.Columns["colCurrIp"].HeaderText = L.T("IP hiện tại", "Current IP");
+                    _dgv.Columns["colCurrGw"].HeaderText = L.T("GW hiện tại", "Current GW");
                     _dgv.Columns["colNewName"].HeaderText = L.T("Tên mới", "New Name");
                     _dgv.Columns["colNewIP"].HeaderText = L.T("IP mới", "New IP");
                     _dgv.Columns["colPrefix"].HeaderText = "Prefix";
@@ -1085,7 +1114,7 @@ namespace BatchIP
             SyncGridEditsToItems();
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("==========================================================================");
-            sb.AppendLine("BatchIP v2.2 — " + L.T("BÁO CÁO CẤU HÌNH IP CARD MẠNG", "NETWORK ADAPTER IP REPORT"));
+            sb.AppendLine("BatchIP v2.3 — " + L.T("BÁO CÁO CẤU HÌNH IP CARD MẠNG", "NETWORK ADAPTER IP REPORT"));
             sb.AppendLine(L.T("Máy tính: ", "Hostname: ") + Environment.MachineName + "   |   " + L.T("Thời gian: ", "Timestamp: ") + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
             sb.AppendLine("==========================================================================");
             sb.AppendLine();
@@ -1334,13 +1363,18 @@ namespace BatchIP
                         ? "ONBOARD"
                         : (item.IsTeam ? "NIC Team" : L.T("Card rời", "Discrete"));
 
+                    string macText = string.IsNullOrWhiteSpace(item.MacAddress) ? "-" : item.MacAddress;
+                    string currGwText = item.CurrentGWs.Count > 0 ? string.Join(", ", item.CurrentGWs) : "-";
+
                     int rowIdx = _dgv.Rows.Add(
                         item.Selected,
                         item.Name,
                         typeLabel,
                         statusColText,
                         item.Description,
+                        macText,
                         item.CurrentIPText,
+                        currGwText,
                         item.NewName,
                         item.NewIP,
                         item.PrefixLength.ToString(),
@@ -1352,6 +1386,8 @@ namespace BatchIP
 
                     var row = _dgv.Rows[rowIdx];
                     row.Cells["colDesc"].ToolTipText = item.Description + "\r\nMAC: " + item.MacAddress + "\r\nBus: " + item.BusNumber;
+                    if (currGwText == "-")
+                        row.Cells["colCurrGw"].Style.ForeColor = Color.FromArgb(148, 163, 184);
 
                     if (isSlowLink)
                     {
