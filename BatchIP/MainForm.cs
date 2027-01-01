@@ -57,14 +57,15 @@ namespace BatchIP
         private NumericUpDown _numStartOctet;
         private RadioButton _rbAsc, _rbDesc;
         private CheckBox _chkRename, _chkSetDns, _chkClearOld, _chkDisableNetbios, _chkDisableFileShare, _chkDisableQoS, _chkDisableIPv6, _chkDisablePowerSave, _chkEnableIcmpFirewall, _chkShowVirtual;
-        private ContextMenuStrip _ctxGrid;
+        private ContextMenuStrip _ctxGrid, _ctxExport;
         private Button _btnNextPrefix, _btnTestPing, _btnCheckIp, _btnRollback, _btnRefresh, _btnApply;
-        private Button _btnProfileServer, _btnProfilePc;
-        private Button _btnToggleDescCol;
+        private Button _btnProfileServer, _btnProfilePc, _btnLangVi, _btnLangEn;
+        private Button _btnSelectAll, _btnSelectUp, _btnUnselectAll, _btnMoveUp, _btnMoveDown, _btnBlink, _btnOpenNcpa, _btnToggleDescCol, _btnExportIp, _btnOpenBackup, _btnClearLog;
+        private Label _lblSubnet, _lblStartIp, _lblPresetIp, _lblPrefix, _lblMode, _lblGw1, _lblGw2;
+        private ToolStripMenuItem _mnuMoveTop, _mnuBlink, _mnuCopyIp, _mnuCopyMac, _mnuDhcp, _mnuEnable, _mnuDisable;
         private bool _isDescCollapsed;
         private bool _isServerProfile = true;
         private int _pinnedRootInterfaceIndex = -1;
-        private const string DefaultLogHeaderText = "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên";
         private Panel _pnlTop;
         private FlowLayoutPanel _flwToolbarBtns;
         private Label _lblSummary, _lblStatus, _lblNetModeHint;
@@ -111,7 +112,9 @@ namespace BatchIP
             try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             _savedCfg = _net.LoadConfig(_configPath);
+            L.SetLang(_savedCfg.Language);
             BuildUi();
+            ApplyLanguage(L.Lang, false);
             WireEvents();
         }
 
@@ -158,7 +161,8 @@ namespace BatchIP
             _gbIp.Controls.Add(tlpIp);
 
             // Row 0: Dải mạng + Subnet Mask + preset nhanh .1 / .254
-            tlpIp.Controls.Add(MakeCellLabel("Dải mạng:", regularFont), 0, 0);
+            _lblSubnet = MakeCellLabel("Dải mạng:", regularFont);
+            tlpIp.Controls.Add(_lblSubnet, 0, 0);
             var pnlSubRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = new Padding(0, D(2), 0, D(2)) };
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(76)));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -189,7 +193,8 @@ namespace BatchIP
             tlpIp.Controls.Add(pnlSubRow, 1, 0);
 
             // Row 1: IP bắt đầu + Tăng/Giảm
-            tlpIp.Controls.Add(MakeCellLabel("IP bắt đầu:", regularFont), 0, 1);
+            _lblStartIp = MakeCellLabel("IP bắt đầu:", regularFont);
+            tlpIp.Controls.Add(_lblStartIp, 0, 1);
             var flwStart = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, WrapContents = false, Margin = new Padding(0, D(6), 0, D(2)) };
             _numStartOctet = new NumericUpDown
             {
@@ -207,7 +212,8 @@ namespace BatchIP
             tlpIp.Controls.Add(flwStart, 1, 1);
 
             // Row 2: Preset IP
-            tlpIp.Controls.Add(MakeCellLabel("Preset IP:", regularFont), 0, 2);
+            _lblPresetIp = MakeCellLabel("Preset IP:", regularFont);
+            tlpIp.Controls.Add(_lblPresetIp, 0, 2);
             var pnlSeqBtns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, D(4), 0, D(4)) };
             pnlSeqBtns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             pnlSeqBtns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
@@ -237,7 +243,7 @@ namespace BatchIP
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(48)));
             pnlRenameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            var lblPrefix = new Label
+            _lblPrefix = new Label
             {
                 Text = "Tiền tố:",
                 Font = regularFont,
@@ -252,7 +258,7 @@ namespace BatchIP
             _btnNextPrefix.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             _btnNextPrefix.Height = Math.Max(_txtNamePrefix.PreferredHeight + D(2), D(26));
             _btnNextPrefix.Margin = new Padding(D(6), 0, 0, 0);
-            pnlRenameRow.Controls.Add(lblPrefix, 0, 0);
+            pnlRenameRow.Controls.Add(_lblPrefix, 0, 0);
             pnlRenameRow.Controls.Add(_txtNamePrefix, 1, 0);
             pnlRenameRow.Controls.Add(_btnNextPrefix, 2, 0);
             tlpIp.Controls.Add(pnlRenameRow, 1, 3);
@@ -271,7 +277,8 @@ namespace BatchIP
             _gbNet.Controls.Add(tlpNet);
 
             // Row 0: Chế độ Gateway (3 chế độ gọn chuẩn)
-            tlpNet.Controls.Add(MakeCellLabel("Chế độ:", regularFont), 0, 0);
+            _lblMode = MakeCellLabel("Chế độ:", regularFont);
+            tlpNet.Controls.Add(_lblMode, 0, 0);
             _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _cmbGwMode.Items.AddRange(new object[]
             {
@@ -283,13 +290,14 @@ namespace BatchIP
             tlpNet.Controls.Add(_cmbGwMode, 1, 0);
 
             // Row 1: Gateway 1 + Gateway 2 song song trên 1 hàng
-            tlpNet.Controls.Add(MakeCellLabel("Gateway 1:", regularFont), 0, 1);
+            _lblGw1 = MakeCellLabel("Gateway 1:", regularFont);
+            tlpNet.Controls.Add(_lblGw1, 0, 1);
             var pnlGws = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, D(2), 0, D(2)) };
             pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
             pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
             _txtGw1 = new TextBox { Text = _savedCfg.Gateway1, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
-            var lblGw2 = new Label
+            _lblGw2 = new Label
             {
                 Text = "Gateway 2:",
                 Font = regularFont,
@@ -301,7 +309,7 @@ namespace BatchIP
             _txtGw2 = new TextBox { Text = _savedCfg.Gateway2, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _toolTip.SetToolTip(_txtGw2, "Chỉ mở khi chọn chế độ 2 Gateway (Tự chỉnh từng card trên bảng)");
             pnlGws.Controls.Add(_txtGw1, 0, 0);
-            pnlGws.Controls.Add(lblGw2, 1, 0);
+            pnlGws.Controls.Add(_lblGw2, 1, 0);
             pnlGws.Controls.Add(_txtGw2, 2, 0);
             tlpNet.Controls.Add(pnlGws, 1, 1);
 
@@ -364,7 +372,7 @@ namespace BatchIP
 
             var pnlProfile = new TableLayoutPanel
             {
-                Size = new Size(D(146), D(22)),
+                Size = new Size(D(150), D(22)),
                 ColumnCount = 2,
                 RowCount = 1,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
@@ -384,8 +392,34 @@ namespace BatchIP
             _toolTip.SetToolTip(_btnProfilePc, "Giữ File Sharing, IPv6, NetBIOS & tên card gốc cho PC cá nhân");
             pnlProfile.Controls.Add(_btnProfileServer, 0, 0);
             pnlProfile.Controls.Add(_btnProfilePc, 1, 0);
+
+            var pnlLang = new TableLayoutPanel
+            {
+                Size = new Size(D(66), D(22)),
+                ColumnCount = 2,
+                RowCount = 1,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                Margin = new Padding(0),
+                Padding = new Padding(0),
+                BackColor = Color.FromArgb(241, 245, 249)
+            };
+            pnlLang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            pnlLang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            pnlLang.Location = new Point(pnlProfile.Left - pnlLang.Width - D(6), 0);
+
+            _btnLangVi = MakeGridButton("VI", new Font("Segoe UI", 8F, !L.IsEn ? FontStyle.Bold : FontStyle.Regular), !L.IsEn);
+            _btnLangEn = MakeGridButton("EN", new Font("Segoe UI", 8F, L.IsEn ? FontStyle.Bold : FontStyle.Regular), L.IsEn);
+            _btnLangVi.Margin = new Padding(0);
+            _btnLangEn.Margin = new Padding(0);
+            _toolTip.SetToolTip(_btnLangVi, "Tiếng Việt");
+            _toolTip.SetToolTip(_btnLangEn, "English");
+            pnlLang.Controls.Add(_btnLangVi, 0, 0);
+            pnlLang.Controls.Add(_btnLangEn, 1, 0);
+
             pnlCard3Host.Controls.Add(pnlProfile);
+            pnlCard3Host.Controls.Add(pnlLang);
             pnlProfile.BringToFront();
+            pnlLang.BringToFront();
             tlpTop.Controls.Add(pnlCard3Host, 2, 0);
 
             var tlpOpt = MakeCardGrid(4);
@@ -474,18 +508,20 @@ namespace BatchIP
             pnlToolbar.Controls.Add(tlpToolbar);
 
             _flwToolbarBtns = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = new Padding(0) };
-            var btnSelectAll = MakeAutoToolbarButton("Chọn tất cả", regularFont);
-            var btnSelectUp = MakeAutoToolbarButton("Chỉ chọn card Up", regularFont);
-            var btnUnselectAll = MakeAutoToolbarButton("Bỏ chọn hết", regularFont);
-            var btnMoveUp = MakeAutoToolbarButton("Lên thứ tự", regularFont);
-            var btnMoveDown = MakeAutoToolbarButton("Xuống thứ tự", regularFont);
-            var btnBlink = MakeAutoToolbarButton("Nháy cổng mạng", regularFont);
-            var btnOpenNcpa = MakeAutoToolbarButton("Mở Network Connections", regularFont);
+            _btnSelectAll = MakeAutoToolbarButton("Chọn tất cả", regularFont);
+            _btnSelectUp = MakeAutoToolbarButton("Chỉ chọn card Up", regularFont);
+            _btnUnselectAll = MakeAutoToolbarButton("Bỏ chọn hết", regularFont);
+            _btnMoveUp = MakeAutoToolbarButton("Lên thứ tự", regularFont);
+            _btnMoveDown = MakeAutoToolbarButton("Xuống thứ tự", regularFont);
+            _btnBlink = MakeAutoToolbarButton("Nháy cổng mạng", regularFont);
+            _btnOpenNcpa = MakeAutoToolbarButton("Mở Network Connections", regularFont);
             _btnToggleDescCol = MakeAutoToolbarButton("Thu gọn phần cứng", regularFont);
+            _btnExportIp = MakeAutoToolbarButton("Xuất bảng IP ▾", regularFont);
             _toolTip.SetToolTip(_btnToggleDescCol, "Thu gọn hoặc mở rộng cột Tên phần cứng (hoặc kéo trực tiếp viền tiêu đề cột)");
+            _toolTip.SetToolTip(_btnExportIp, "Copy bảng IP vào Clipboard hoặc lưu báo cáo .txt");
             _flwToolbarBtns.Controls.AddRange(new Control[]
             {
-                btnSelectAll, btnSelectUp, btnUnselectAll, btnMoveUp, btnMoveDown, btnBlink, btnOpenNcpa, _btnToggleDescCol
+                _btnSelectAll, _btnSelectUp, _btnUnselectAll, _btnMoveUp, _btnMoveDown, _btnBlink, _btnOpenNcpa, _btnToggleDescCol, _btnExportIp
             });
             tlpToolbar.Controls.Add(_flwToolbarBtns, 0, 0);
 
@@ -574,7 +610,7 @@ namespace BatchIP
 
             _lblStatus = new Label
             {
-                Text = DefaultLogHeaderText,
+                Text = GetDefaultLogHeaderText(),
                 ForeColor = Color.FromArgb(200, 210, 224),
                 Font = new Font("Segoe UI", 8.5F),
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -594,12 +630,12 @@ namespace BatchIP
             };
             tlpLogBar.Controls.Add(_prgStatus, 1, 0);
 
-            var btnOpenBackup = MakeAutoToolbarButton("Mở thư mục Backup", new Font("Segoe UI", 8F));
-            var btnClearLog = MakeAutoToolbarButton("Xóa Log", new Font("Segoe UI", 8F));
-            btnOpenBackup.Margin = new Padding(D(4), 0, D(4), 0);
-            btnClearLog.Margin = new Padding(0);
-            tlpLogBar.Controls.Add(btnOpenBackup, 2, 0);
-            tlpLogBar.Controls.Add(btnClearLog, 3, 0);
+            _btnOpenBackup = MakeAutoToolbarButton("Mở thư mục Backup", new Font("Segoe UI", 8F));
+            _btnClearLog = MakeAutoToolbarButton("Xóa Log", new Font("Segoe UI", 8F));
+            _btnOpenBackup.Margin = new Padding(D(4), 0, D(4), 0);
+            _btnClearLog.Margin = new Padding(0);
+            tlpLogBar.Controls.Add(_btnOpenBackup, 2, 0);
+            tlpLogBar.Controls.Add(_btnClearLog, 3, 0);
 
             _txtLog = new TextBox
             {
@@ -624,22 +660,25 @@ namespace BatchIP
             btnSub254.Click += (s, e) => SetSubnetPreset("192.168.254");
             btnSeq200.Click += (s, e) => { _numStartOctet.Value = 200; _rbAsc.Checked = true; RecalculatePreview(); };
             btnSeq253.Click += (s, e) => { _numStartOctet.Value = 253; _rbDesc.Checked = true; RecalculatePreview(); };
-            btnSelectAll.Click += (s, e) => { foreach (var a in _adapters) a.Selected = true; RecalculatePreview(); };
-            btnSelectUp.Click += (s, e) => { foreach (var a in _adapters) a.Selected = a.Status == "Up"; RecalculatePreview(); };
-            btnUnselectAll.Click += (s, e) => { foreach (var a in _adapters) a.Selected = false; RecalculatePreview(); };
-            btnMoveUp.Click += (s, e) => SwapAdapterOrder(-1);
-            btnMoveDown.Click += (s, e) => SwapAdapterOrder(1);
-            btnBlink.Click += async (s, e) => await BlinkSelectedAdapterAsync();
-            btnOpenNcpa.Click += (s, e) => { try { Process.Start("ncpa.cpl"); } catch (Exception ex) { WriteLog("Không mở được ncpa.cpl: " + ex.Message, "WARN"); } };
-            btnOpenBackup.Click += (s, e) => { try { Process.Start("explorer.exe", "\"" + _backupDir + "\""); } catch { } };
-            btnClearLog.Click += (s, e) => _txtLog.Clear();
+            _btnSelectAll.Click += (s, e) => { foreach (var a in _adapters) a.Selected = true; RecalculatePreview(); };
+            _btnSelectUp.Click += (s, e) => { foreach (var a in _adapters) a.Selected = a.Status == "Up"; RecalculatePreview(); };
+            _btnUnselectAll.Click += (s, e) => { foreach (var a in _adapters) a.Selected = false; RecalculatePreview(); };
+            _btnMoveUp.Click += (s, e) => SwapAdapterOrder(-1);
+            _btnMoveDown.Click += (s, e) => SwapAdapterOrder(1);
+            _btnBlink.Click += async (s, e) => await BlinkSelectedAdapterAsync();
+            _btnOpenNcpa.Click += (s, e) => { try { Process.Start("ncpa.cpl"); } catch (Exception ex) { WriteLog("Không mở được ncpa.cpl: " + ex.Message, "WARN"); } };
+            _btnOpenBackup.Click += (s, e) => { try { Process.Start("explorer.exe", "\"" + _backupDir + "\""); } catch { } };
+            _btnClearLog.Click += (s, e) => _txtLog.Clear();
             _btnToggleDescCol.Click += (s, e) => ToggleDescColumnWidth();
+            _btnExportIp.Click += (s, e) => ShowExportIpMenu();
         }
 
         private void WireEvents()
         {
             _btnProfileServer.Click += (s, e) => ApplyOptimizationProfile(true);
             _btnProfilePc.Click += (s, e) => ApplyOptimizationProfile(false);
+            _btnLangVi.Click += (s, e) => ApplyLanguage("vi", true);
+            _btnLangEn.Click += (s, e) => ApplyLanguage("en", true);
             _btnNextPrefix.Click += (s, e) =>
             {
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_txtNamePrefix.Text.Trim(), Array.Empty<string>());
@@ -706,10 +745,10 @@ namespace BatchIP
                     _suppressEvents = false;
                     var it = _adapters[e.RowIndex];
                     it.NewGateway = ResolveGatewayForRow(it.GwRole, _txtGw1.Text, _txtGw2.Text);
-                    if (it.GwRole == "Không")
+                    if (IsNoGatewayRole(it.GwRole))
                     {
                         it.ClearDns = true;
-                        it.NewDNS = "(Trống)";
+                        it.NewDNS = L.T("(Trống)", "(Empty)");
                     }
                     else
                     {
@@ -772,7 +811,17 @@ namespace BatchIP
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP v2.1 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog(L.T(
+                    "BatchIP v2.2 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'",
+                    "BatchIP v2.2 (C# Native) ready. Next prefix: '" + _txtNamePrefix.Text + "'"), "INFO");
+
+                var remoteTools = _net.DetectActiveRemoteTools();
+                if (remoteTools.Count > 0)
+                {
+                    WriteLog(L.T(
+                        "Phát hiện đang điều khiển từ xa qua: " + string.Join(", ", remoteTools) + " — Hãy cẩn thận khi đổi IP card đang giữ kết nối!",
+                        "Active remote session detected via: " + string.Join(", ", remoteTools) + " — Double-check your active adapter before changing IPs!"), "WARN");
+                }
             };
         }
 
@@ -833,7 +882,281 @@ namespace BatchIP
             if (col == null) return;
             _isDescCollapsed = !_isDescCollapsed;
             col.Width = _isDescCollapsed ? D(80) : D(240);
-            _btnToggleDescCol.Text = _isDescCollapsed ? "Mở rộng phần cứng" : "Thu gọn phần cứng";
+            _btnToggleDescCol.Text = _isDescCollapsed
+                ? L.T("Mở rộng phần cứng", "Expand HW")
+                : L.T("Thu gọn phần cứng", "Compact HW");
+        }
+
+        private string GetDefaultLogHeaderText()
+        {
+            return L.T(
+                "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên",
+                "Operation Log  —  Tip: Edit [New Name], [New IP], [Gateway Role], [Metric] directly in the table above");
+        }
+
+        private static bool IsNoGatewayRole(string role)
+        {
+            return string.Equals(role, "Không", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(role, "None", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void ApplyLanguage(string lang, bool saveConfig)
+        {
+            L.SetLang(lang);
+            if (_savedCfg != null) _savedCfg.Language = L.Lang;
+
+            if (_btnLangVi != null && _btnLangEn != null)
+            {
+                ApplyButtonStyle(_btnLangVi, !L.IsEn);
+                ApplyButtonStyle(_btnLangEn, L.IsEn);
+                _btnLangVi.Font = new Font("Segoe UI", 8F, !L.IsEn ? FontStyle.Bold : FontStyle.Regular);
+                _btnLangEn.Font = new Font("Segoe UI", 8F, L.IsEn ? FontStyle.Bold : FontStyle.Regular);
+            }
+
+            this.Text = L.T(
+                "BatchIP v2.2 - Cấu Hình IP, Gateway, DNS & Tối Ưu Card Mạng",
+                "BatchIP v2.2 - Bulk IP, Gateway, DNS & Network Adapter Optimizer");
+
+            if (_gbIp != null) _gbIp.Text = L.T("1. Dải IP && Sinh số thứ tự", "1. IP Range && Sequencing");
+            if (_gbNet != null) _gbNet.Text = L.T("2. Gateway && DNS", "2. Gateway && DNS");
+            if (_gbOpt != null) _gbOpt.Text = L.T("3. Tối ưu && Thao tác", "3. Optimize && Actions");
+
+            if (_lblSubnet != null) _lblSubnet.Text = L.T("Dải mạng:", "Subnet:");
+            if (_lblStartIp != null) _lblStartIp.Text = L.T("IP bắt đầu:", "Start IP:");
+            if (_lblPresetIp != null) _lblPresetIp.Text = L.T("Preset IP:", "IP Preset:");
+            if (_rbAsc != null) _rbAsc.Text = L.T("Tăng (+1)", "Asc (+1)");
+            if (_rbDesc != null) _rbDesc.Text = L.T("Giảm (-1)", "Desc (-1)");
+            if (_chkRename != null) _chkRename.Text = L.T("Đổi tên:", "Rename:");
+            if (_lblPrefix != null) _lblPrefix.Text = L.T("Tiền tố:", "Prefix:");
+            if (_btnNextPrefix != null) _btnNextPrefix.Text = L.T("Xoay ký tự", "Rotate Prefix");
+
+            if (_lblMode != null) _lblMode.Text = L.T("Chế độ:", "Mode:");
+            if (_lblGw1 != null) _lblGw1.Text = "Gateway 1:";
+            if (_lblGw2 != null) _lblGw2.Text = "Gateway 2:";
+            if (_chkSetDns != null) _chkSetDns.Text = "DNS:";
+            if (_btnTestPing != null) _btnTestPing.Text = L.T("Test Ping mạng", "Test Ping");
+
+            if (_btnProfileServer != null) _btnProfileServer.Text = "Server";
+            if (_btnProfilePc != null) _btnProfilePc.Text = L.T("PC cá nhân", "Personal PC");
+
+            if (_chkClearOld != null) _chkClearOld.Text = L.T("Xóa IP && Gateway cũ", "Clear old IP && Gateway");
+            if (_chkDisableNetbios != null) _chkDisableNetbios.Text = L.T("Tắt NetBIOS over TCP/IP", "Disable NetBIOS over TCP/IP");
+            if (_chkDisableFileShare != null) _chkDisableFileShare.Text = L.T("Tắt File && Printer Sharing", "Disable File && Printer Sharing");
+            if (_chkDisableQoS != null) _chkDisableQoS.Text = L.T("Tắt QoS Packet Scheduler", "Disable QoS Packet Scheduler");
+            if (_chkDisableIPv6 != null) _chkDisableIPv6.Text = L.T("Tắt IPv6", "Disable IPv6");
+            if (_chkDisablePowerSave != null) _chkDisablePowerSave.Text = L.T("Tắt tiết kiệm điện card mạng", "Disable adapter power saving");
+            if (_chkEnableIcmpFirewall != null) _chkEnableIcmpFirewall.Text = L.T("Mở Ping (ICMPv4) Firewall", "Allow Ping (ICMPv4) Firewall");
+            if (_chkShowVirtual != null) _chkShowVirtual.Text = L.T("Hiện cả card ảo (VM, VPN...)", "Show virtual adapters (VM, VPN)");
+
+            if (_btnCheckIp != null) _btnCheckIp.Text = L.T("Check trùng IP", "Check Conflicts");
+            if (_btnRollback != null) _btnRollback.Text = L.T("Khôi phục (Rollback)", "Rollback");
+            if (_btnRefresh != null) _btnRefresh.Text = L.T("Quét lại card", "Refresh");
+            if (_btnApply != null) _btnApply.Text = L.T("ÁP DỤNG", "APPLY");
+
+            if (_btnSelectAll != null) _btnSelectAll.Text = L.T("Chọn tất cả", "Select All");
+            if (_btnSelectUp != null) _btnSelectUp.Text = L.T("Chỉ chọn card Up", "Up Only");
+            if (_btnUnselectAll != null) _btnUnselectAll.Text = L.T("Bỏ chọn hết", "Clear");
+            if (_btnMoveUp != null) _btnMoveUp.Text = L.T("Lên thứ tự", "Move Up");
+            if (_btnMoveDown != null) _btnMoveDown.Text = L.T("Xuống thứ tự", "Move Down");
+            if (_btnBlink != null) _btnBlink.Text = L.T("Nháy cổng mạng", "Blink Port");
+            if (_btnOpenNcpa != null) _btnOpenNcpa.Text = L.T("Mở Network Connections", "Open ncpa.cpl");
+            if (_btnToggleDescCol != null)
+            {
+                _btnToggleDescCol.Text = _isDescCollapsed
+                    ? L.T("Mở rộng phần cứng", "Expand HW")
+                    : L.T("Thu gọn phần cứng", "Compact HW");
+            }
+            if (_btnExportIp != null) _btnExportIp.Text = L.T("Xuất bảng IP ▾", "Export IP ▾");
+            if (_btnOpenBackup != null) _btnOpenBackup.Text = L.T("Mở thư mục Backup", "Open Backups");
+            if (_btnClearLog != null) _btnClearLog.Text = L.T("Xóa Log", "Clear Log");
+
+            if (_lblStatus != null && !_isBusy)
+                _lblStatus.Text = GetDefaultLogHeaderText();
+
+            bool prevSuppress = _suppressEvents;
+            _suppressEvents = true;
+            try
+            {
+                if (_cmbGwMode != null)
+                {
+                    int idx = Math.Max(0, _cmbGwMode.SelectedIndex);
+                    _cmbGwMode.Items.Clear();
+                    _cmbGwMode.Items.AddRange(new object[]
+                    {
+                        L.T("Tất cả dùng chung 1 Gateway", "All share 1 Gateway"),
+                        L.T("Chỉ card đầu có Gateway 1 & DNS, còn lại chỉ IP + Subnet", "First adapter gets Gateway 1 & DNS, rest IP + Subnet only"),
+                        L.T("2 Gateway (Tự chỉnh từng card trên bảng)", "2 Gateways (Assign per adapter in table)")
+                    });
+                    _cmbGwMode.SelectedIndex = Math.Min(idx, _cmbGwMode.Items.Count - 1);
+                }
+
+                if (_cmbDnsPreset != null && _cmbDnsPreset.Items.Count == DnsPresets.Length)
+                {
+                    int idx = Math.Max(0, _cmbDnsPreset.SelectedIndex);
+                    _cmbDnsPreset.Items[DnsPresets.Length - 1] = L.T("Tùy chỉnh", "Custom");
+                    _cmbDnsPreset.SelectedIndex = idx;
+                }
+
+                if (_dgv != null && _dgv.Columns.Count > 0)
+                {
+                    _dgv.Columns["colSelect"].HeaderText = L.T("Chọn", "Sel");
+                    _dgv.Columns["colCurrName"].HeaderText = L.T("Tên hiện tại", "Current Name");
+                    _dgv.Columns["colType"].HeaderText = L.T("Loại card", "Type");
+                    _dgv.Columns["colInfo"].HeaderText = L.T("Trạng thái · Tốc độ", "Status · Speed");
+                    _dgv.Columns["colDesc"].HeaderText = L.T("Tên phần cứng", "Hardware");
+                    _dgv.Columns["colCurrIp"].HeaderText = L.T("IP hiện tại", "Current IP");
+                    _dgv.Columns["colNewName"].HeaderText = L.T("Tên mới", "New Name");
+                    _dgv.Columns["colNewIP"].HeaderText = L.T("IP mới", "New IP");
+                    _dgv.Columns["colPrefix"].HeaderText = "Prefix";
+                    _dgv.Columns["colGwRole"].HeaderText = L.T("Chọn Gateway", "Gateway Role");
+                    _dgv.Columns["colNewGW"].HeaderText = L.T("Gateway mới", "New Gateway");
+                    _dgv.Columns["colMetric"].HeaderText = "Metric";
+                    _dgv.Columns["colNewDNS"].HeaderText = L.T("DNS mới", "New DNS");
+
+                    var noneText = L.T("Không", "None");
+                    if (_dgv.Columns["colGwRole"] is DataGridViewComboBoxColumn colGw)
+                    {
+                        colGw.Items.Clear();
+                        colGw.Items.AddRange("Gateway 1", "Gateway 2", noneText);
+                    }
+                    foreach (var it in _adapters)
+                    {
+                        if (IsNoGatewayRole(it.GwRole)) it.GwRole = noneText;
+                        if (it.AutomaticMetric || it.InterfaceMetric <= 0) it.Metric = L.T("Tự động", "Auto");
+                        if (it.CurrentIPs.Count == 0) it.CurrentIPText = L.T("DHCP / Chưa đặt", "DHCP / Unset");
+                    }
+                }
+            }
+            finally
+            {
+                _suppressEvents = prevSuppress;
+            }
+
+            if (_mnuMoveTop != null) _mnuMoveTop.Text = L.T("Đưa lên đầu bảng (Nhận IP gốc)", "Pin to top (Primary IP)");
+            if (_mnuBlink != null) _mnuBlink.Text = L.T("Nháy cổng mạng này", "Blink this port");
+            if (_mnuCopyIp != null) _mnuCopyIp.Text = L.T("Copy IP hiện tại", "Copy current IP");
+            if (_mnuCopyMac != null) _mnuCopyMac.Text = L.T("Copy MAC Address", "Copy MAC Address");
+            if (_mnuDhcp != null) _mnuDhcp.Text = L.T("Chuyển card này về DHCP", "Switch adapter to DHCP");
+            if (_mnuEnable != null) _mnuEnable.Text = L.T("Bật card (Enable)", "Enable adapter");
+            if (_mnuDisable != null) _mnuDisable.Text = L.T("Tắt card (Disable)", "Disable adapter");
+
+            if (_toolTip != null)
+            {
+                _toolTip.SetToolTip(_chkRename, L.T("Đổi tên card theo IP (VD: z200, z201, z202...)", "Rename adapters by IP (e.g. z200, z201...)"));
+                _toolTip.SetToolTip(_txtGw2, L.T("Chỉ mở khi chọn chế độ 2 Gateway (Tự chỉnh từng card trên bảng)", "Enabled only in 2 Gateways mode"));
+                _toolTip.SetToolTip(_btnTestPing, L.T("Kiểm tra Ping tới Gateway và 8.8.8.8", "Test Ping to Gateway and 8.8.8.8"));
+                _toolTip.SetToolTip(_btnProfileServer, L.T("Tối ưu cho Server / máy chạy 24/7", "Optimize for 24/7 Server"));
+                _toolTip.SetToolTip(_btnProfilePc, L.T("Giữ File Sharing, IPv6, NetBIOS & tên card gốc cho PC cá nhân", "Keep File Sharing, IPv6, NetBIOS & original adapter names for PC"));
+                _toolTip.SetToolTip(_btnToggleDescCol, L.T("Thu gọn hoặc mở rộng cột Tên phần cứng (hoặc kéo trực tiếp viền tiêu đề cột)", "Collapse or expand Hardware column"));
+                _toolTip.SetToolTip(_btnExportIp, L.T("Copy bảng IP vào Clipboard hoặc lưu báo cáo .txt", "Copy IP table to Clipboard or save .txt report"));
+            }
+
+            if (_dgv != null && _dgv.Columns.Count > 0)
+            {
+                RecalculatePreview();
+            }
+
+            if (saveConfig && _savedCfg != null)
+            {
+                var cfgToSave = _savedCfg;
+                Task.Run(() => { try { _net.SaveConfig(_configPath, cfgToSave); } catch { } });
+                WriteLog(L.T("Đã chuyển ngôn ngữ sang: Tiếng Việt", "Language switched to: English"), "INFO");
+            }
+        }
+
+        private void ShowExportIpMenu()
+        {
+            if (_ctxExport == null)
+                _ctxExport = new ContextMenuStrip(this.components) { Font = new Font("Segoe UI", 9F) };
+            _ctxExport.Items.Clear();
+
+            var mnuCopy = new ToolStripMenuItem(L.T("Copy bảng IP (Clipboard)", "Copy IP Table (Clipboard)"));
+            mnuCopy.Click += (s, e) => CopyIpReportToClipboard();
+            var mnuSave = new ToolStripMenuItem(L.T("Lưu file báo cáo (.txt)", "Save Report File (.txt)"));
+            mnuSave.Click += (s, e) => SaveIpReportToFile();
+
+            _ctxExport.Items.Add(mnuCopy);
+            _ctxExport.Items.Add(mnuSave);
+            _ctxExport.Show(_btnExportIp, new Point(0, _btnExportIp.Height));
+        }
+
+        private string BuildIpReportText()
+        {
+            SyncGridEditsToItems();
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("==========================================================================");
+            sb.AppendLine("BatchIP v2.2 — " + L.T("BÁO CÁO CẤU HÌNH IP CARD MẠNG", "NETWORK ADAPTER IP REPORT"));
+            sb.AppendLine(L.T("Máy tính: ", "Hostname: ") + Environment.MachineName + "   |   " + L.T("Thời gian: ", "Timestamp: ") + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
+            sb.AppendLine("==========================================================================");
+            sb.AppendLine();
+
+            foreach (var it in _adapters)
+            {
+                string typeStr = it.IsTeam ? "NIC Team" : (it.IsOnboard ? "ONBOARD" : L.T("Card rời", "Discrete"));
+                string ipNow = it.CurrentIPText;
+                string gwNow = it.CurrentGWs.Count > 0 ? string.Join(", ", it.CurrentGWs) : "-";
+                string dnsNow = it.CurrentDNS.Count > 0 ? string.Join(", ", it.CurrentDNS) : "-";
+                string plan = it.Selected && !string.IsNullOrWhiteSpace(it.NewIP)
+                    ? (" | " + L.T("Dự kiến: ", "Planned: ") + it.NewIP + "/" + it.PrefixLength + " (GW: " + (string.IsNullOrWhiteSpace(it.NewGateway) ? "-" : it.NewGateway) + ")")
+                    : "";
+
+                sb.AppendLine(string.Format(
+                    "{0,-12} | {1,-9} | {2,-18} | IP: {3,-18} | GW: {4,-14} | DNS: {5,-18} | MAC: {6}{7}",
+                    it.Name,
+                    typeStr,
+                    it.Status + " · " + it.LinkSpeedText,
+                    ipNow,
+                    gwNow,
+                    dnsNow,
+                    string.IsNullOrWhiteSpace(it.MacAddress) ? "-" : it.MacAddress,
+                    plan));
+            }
+            sb.AppendLine();
+            sb.AppendLine("Generated by BatchIP (https://github.com/iloilee/BatchIP)");
+            return sb.ToString();
+        }
+
+        private void CopyIpReportToClipboard()
+        {
+            if (_adapters.Count == 0)
+            {
+                MessageBox.Show(L.T("Chưa có dữ liệu card mạng để xuất.", "No adapter data to export."), L.T("Xuất bảng IP", "Export IP"));
+                return;
+            }
+            try
+            {
+                Clipboard.SetText(BuildIpReportText());
+                WriteLog(L.T("Đã copy bảng IP (" + _adapters.Count + " card) vào Clipboard.", "Copied IP table (" + _adapters.Count + " adapters) to Clipboard."), "OK");
+            }
+            catch (Exception ex)
+            {
+                WriteLog(L.T("Lỗi copy bảng IP: ", "Clipboard export error: ") + ex.Message, "ERROR");
+            }
+        }
+
+        private void SaveIpReportToFile()
+        {
+            if (_adapters.Count == 0)
+            {
+                MessageBox.Show(L.T("Chưa có dữ liệu card mạng để xuất.", "No adapter data to export."), L.T("Xuất bảng IP", "Export IP"));
+                return;
+            }
+            using (var sfd = new SaveFileDialog())
+            {
+                sfd.Filter = "Text Report (*.txt)|*.txt|All files (*.*)|*.*";
+                sfd.FileName = "BatchIP_" + Environment.MachineName + "_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".txt";
+                if (sfd.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    File.WriteAllText(sfd.FileName, BuildIpReportText(), new System.Text.UTF8Encoding(true));
+                    WriteLog(L.T("Đã lưu báo cáo IP: ", "Saved IP report: ") + sfd.FileName, "OK");
+                }
+                catch (Exception ex)
+                {
+                    WriteLog(L.T("Lỗi lưu báo cáo IP: ", "Save report error: ") + ex.Message, "ERROR");
+                    MessageBox.Show(ex.Message, L.T("Lỗi", "Error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
         }
 
         private void ApplyOptimizationProfile(bool isServer)
@@ -929,17 +1252,17 @@ namespace BatchIP
                     }
                     else
                     {
-                        item.GwRole = "Không";
+                        item.GwRole = L.T("Không", "None");
                         item.ClearDns = true;
                     }
                 }
                 else
                 {
-                    item.ClearDns = (item.GwRole == "Không");
+                    item.ClearDns = IsNoGatewayRole(item.GwRole);
                 }
 
                 item.NewGateway = ResolveGatewayForRow(item.GwRole, gw1, gw2);
-                item.NewDNS = item.ClearDns ? "(Trống)" : dnsText;
+                item.NewDNS = item.ClearDns ? L.T("(Trống)", "(Empty)") : dnsText;
                 selPos++;
             }
 
@@ -950,9 +1273,9 @@ namespace BatchIP
 
         private string BuildDnsDisplayText()
         {
-            if (!_chkSetDns.Checked) return "(Giữ nguyên)";
+            if (!_chkSetDns.Checked) return L.T("(Giữ nguyên)", "(Keep)");
             var d = new[] { _txtDns1.Text.Trim(), _txtDns2.Text.Trim() }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
-            return d.Length > 0 ? string.Join(", ", d) : "(Trống)";
+            return d.Length > 0 ? string.Join(", ", d) : L.T("(Trống)", "(Empty)");
         }
 
         private static int FindDnsPresetIndex(string dns1, string dns2)
@@ -981,9 +1304,9 @@ namespace BatchIP
             if (_lblNetModeHint == null || _cmbGwMode == null) return;
             switch (_cmbGwMode.SelectedIndex)
             {
-                case 0: _lblNetModeHint.Text = "Tất cả card dùng Gateway 1 + DNS"; break;
-                case 1: _lblNetModeHint.Text = "Card đầu: Gateway 1 + DNS · Còn lại: chỉ IP + Subnet"; break;
-                default: _lblNetModeHint.Text = "Đang bật 2 Gateway (tự chỉnh từng card trên bảng)"; break;
+                case 0: _lblNetModeHint.Text = L.T("Tất cả card dùng Gateway 1 + DNS", "All adapters use Gateway 1 + DNS"); break;
+                case 1: _lblNetModeHint.Text = L.T("Card đầu: Gateway 1 + DNS · Còn lại: chỉ IP + Subnet", "First adapter: Gateway 1 + DNS · Rest: IP + Subnet only"); break;
+                default: _lblNetModeHint.Text = L.T("Đang bật 2 Gateway (tự chỉnh từng card trên bảng)", "2 Gateways active (edit per adapter in table)"); break;
             }
         }
 
@@ -1007,10 +1330,14 @@ namespace BatchIP
                         ? (item.Status + " · " + item.LinkSpeedText + " ⚠")
                         : (item.Status + " · " + item.LinkSpeedText);
 
+                    string typeLabel = highlightAsOnboard
+                        ? "ONBOARD"
+                        : (item.IsTeam ? "NIC Team" : L.T("Card rời", "Discrete"));
+
                     int rowIdx = _dgv.Rows.Add(
                         item.Selected,
                         item.Name,
-                        highlightAsOnboard ? "ONBOARD" : "Card rời",
+                        typeLabel,
                         statusColText,
                         item.Description,
                         item.CurrentIPText,
@@ -1058,6 +1385,15 @@ namespace BatchIP
                         row.DefaultCellStyle.SelectionBackColor = Color.FromArgb(255, 238, 173);
                         row.DefaultCellStyle.SelectionForeColor = Color.FromArgb(40, 28, 0);
                     }
+                    else if (item.IsTeam)
+                    {
+                        row.Cells["colType"].Style.BackColor = Color.FromArgb(219, 234, 254);
+                        row.Cells["colType"].Style.ForeColor = Color.FromArgb(29, 78, 216);
+                        row.Cells["colType"].Style.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+                        row.Cells["colType"].Style.SelectionBackColor = Color.FromArgb(191, 219, 254);
+                        row.Cells["colType"].Style.SelectionForeColor = Color.FromArgb(30, 58, 138);
+                        row.DefaultCellStyle.BackColor = item.Selected ? Color.FromArgb(238, 246, 255) : Color.White;
+                    }
                     else
                     {
                         row.Cells["colType"].Style.ForeColor = Color.FromArgb(90, 98, 110);
@@ -1069,7 +1405,7 @@ namespace BatchIP
                         row.Cells["colNewIP"].Style.ForeColor = Color.FromArgb(196, 43, 28);
                         row.Cells["colNewIP"].Style.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
                     }
-                    if (item.NewDNS == "(Trống)")
+                    if (item.ClearDns)
                     {
                         row.Cells["colNewDNS"].Style.ForeColor = Color.Gray;
                     }
@@ -1104,8 +1440,8 @@ namespace BatchIP
                 if (_cmbGwMode.SelectedIndex == 2)
                 {
                     item.NewGateway = ResolveGatewayForRow(item.GwRole, _txtGw1.Text, _txtGw2.Text);
-                    item.ClearDns = (item.GwRole == "Không");
-                    item.NewDNS = item.ClearDns ? "(Trống)" : BuildDnsDisplayText();
+                    item.ClearDns = IsNoGatewayRole(item.GwRole);
+                    item.NewDNS = item.ClearDns ? L.T("(Trống)", "(Empty)") : BuildDnsDisplayText();
                     row.Cells["colNewGW"].Value = item.NewGateway;
                     row.Cells["colNewDNS"].Value = item.NewDNS;
                     row.Cells["colNewDNS"].Style.ForeColor = item.ClearDns ? Color.Gray : Color.Black;
@@ -1119,7 +1455,7 @@ namespace BatchIP
             var sel = _adapters.Where(a => a.Selected).ToList();
             if (sel.Count == 0)
             {
-                _lblSummary.Text = "Đã chọn: 0 / " + _adapters.Count + " card";
+                _lblSummary.Text = L.T("Đã chọn: 0 / " + _adapters.Count + " card", "Selected: 0 / " + _adapters.Count);
                 _lblSummary.ForeColor = _clrTextMuted;
             }
             else
@@ -1127,7 +1463,9 @@ namespace BatchIP
                 string range = sel.Count == 1
                     ? sel[0].NewIP
                     : (sel[0].NewIP + " -> " + sel[sel.Count - 1].NewIP);
-                _lblSummary.Text = "Đã chọn: " + sel.Count + " / " + _adapters.Count + " card  |  Dải IP: " + range;
+                _lblSummary.Text = L.T(
+                    "Đã chọn: " + sel.Count + " / " + _adapters.Count + " card  |  Dải IP: " + range,
+                    "Selected: " + sel.Count + " / " + _adapters.Count + "  |  Range: " + range);
                 _lblSummary.ForeColor = _clrPrimary;
             }
         }
@@ -1197,7 +1535,7 @@ namespace BatchIP
             }
             finally
             {
-                _btnCheckIp.Text = "Check trùng IP";
+                _btnCheckIp.Text = L.T("Check trùng IP", "Check Conflicts");
                 if (_isBusy) SetBusy(false, "Sẵn sàng");
             }
         }
@@ -1286,11 +1624,22 @@ namespace BatchIP
             string optText = optsList.Count > 0 ? string.Join(", ", optsList) : "Không";
             string dnsSummary = dnsServers.Count > 0 ? string.Join(", ", dnsServers) : "Giữ nguyên";
 
+            var activeRemoteTools = _net.DetectActiveRemoteTools();
+            string remoteWarning = "";
+            if (activeRemoteTools.Count > 0)
+            {
+                remoteWarning = L.T(
+                    "⚠ CẢNH BÁO ĐIỀU KHIỂN TỪ XA (" + string.Join(", ", activeRemoteTools) + "):\r\nĐổi IP card đang giữ kết nối có thể làm rớt phiên điều khiển từ xa!\r\nHãy kiểm tra kỹ trước khi bấm Yes.\r\n\r\n",
+                    "⚠ REMOTE SESSION WARNING (" + string.Join(", ", activeRemoteTools) + "):\r\nChanging IP on the active adapter may disconnect your remote session!\r\nPlease double-check before clicking Yes.\r\n\r\n");
+            }
+
             var confirm = MessageBox.Show(
-                "Xác nhận áp dụng cho " + selected.Count + " card mạng:\r\n\r\n" + summary + "\r\n\r\nDNS: " + dnsSummary + "\r\nTùy chọn: " + optText,
-                "Xác nhận cấu hình",
+                remoteWarning +
+                L.T("Xác nhận áp dụng cho " + selected.Count + " card mạng:\r\n\r\n", "Confirm apply for " + selected.Count + " adapter(s):\r\n\r\n") +
+                summary + "\r\n\r\nDNS: " + dnsSummary + "\r\n" + L.T("Tùy chọn: ", "Options: ") + optText,
+                L.T("Xác nhận cấu hình", "Confirm Configuration"),
                 MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
+                activeRemoteTools.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes) return;
 
             bool renameChecked = _chkRename.Checked;
@@ -1319,7 +1668,8 @@ namespace BatchIP
                 Gateway1 = _txtGw1.Text.Trim(),
                 Gateway2 = _txtGw2.Text.Trim(),
                 Dns1 = _txtDns1.Text.Trim(),
-                Dns2 = _txtDns2.Text.Trim()
+                Dns2 = _txtDns2.Text.Trim(),
+                Language = L.Lang
             };
 
             SetBusy(true, "Đang sao lưu và áp dụng cấu hình...", 0, selectedSnapshot.Count, critical: true);
@@ -1376,7 +1726,7 @@ namespace BatchIP
             }
             finally
             {
-                _btnApply.Text = "ÁP DỤNG";
+                _btnApply.Text = L.T("ÁP DỤNG", "APPLY");
                 if (_isBusy) SetBusy(false, "Sẵn sàng");
             }
         }
@@ -1596,48 +1946,48 @@ namespace BatchIP
             _ctxGrid = new ContextMenuStrip(this.components);
             _ctxGrid.Font = new Font("Segoe UI", 9F);
 
-            var mnuMoveTop = new ToolStripMenuItem("Đưa lên đầu bảng (Nhận IP gốc)");
-            mnuMoveTop.Click += (s, e) => MoveSelectedAdapterToTop();
+            _mnuMoveTop = new ToolStripMenuItem("Đưa lên đầu bảng (Nhận IP gốc)");
+            _mnuMoveTop.Click += (s, e) => MoveSelectedAdapterToTop();
 
-            var mnuBlink = new ToolStripMenuItem("Nháy cổng mạng này");
-            mnuBlink.Click += async (s, e) => await BlinkSelectedAdapterAsync();
+            _mnuBlink = new ToolStripMenuItem("Nháy cổng mạng này");
+            _mnuBlink.Click += async (s, e) => await BlinkSelectedAdapterAsync();
 
-            var mnuCopyIp = new ToolStripMenuItem("Copy IP hiện tại");
-            mnuCopyIp.Click += (s, e) => CopySelectedAdapterField(it => it.CurrentIPText, "IP hiện tại");
+            _mnuCopyIp = new ToolStripMenuItem("Copy IP hiện tại");
+            _mnuCopyIp.Click += (s, e) => CopySelectedAdapterField(it => it.CurrentIPText, "IP hiện tại");
 
-            var mnuCopyMac = new ToolStripMenuItem("Copy MAC Address");
-            mnuCopyMac.Click += (s, e) => CopySelectedAdapterField(it => it.MacAddress, "MAC Address");
+            _mnuCopyMac = new ToolStripMenuItem("Copy MAC Address");
+            _mnuCopyMac.Click += (s, e) => CopySelectedAdapterField(it => it.MacAddress, "MAC Address");
 
-            var mnuDhcp = new ToolStripMenuItem("Chuyển card này về DHCP");
-            mnuDhcp.Click += async (s, e) => await ResetSelectedAdapterToDhcpAsync();
+            _mnuDhcp = new ToolStripMenuItem("Chuyển card này về DHCP");
+            _mnuDhcp.Click += async (s, e) => await ResetSelectedAdapterToDhcpAsync();
 
-            var mnuEnable = new ToolStripMenuItem("Bật card (Enable)");
-            mnuEnable.Click += async (s, e) => await ToggleSelectedAdapterPowerAsync(true);
+            _mnuEnable = new ToolStripMenuItem("Bật card (Enable)");
+            _mnuEnable.Click += async (s, e) => await ToggleSelectedAdapterPowerAsync(true);
 
-            var mnuDisable = new ToolStripMenuItem("Tắt card (Disable)");
-            mnuDisable.Click += async (s, e) => await ToggleSelectedAdapterPowerAsync(false);
+            _mnuDisable = new ToolStripMenuItem("Tắt card (Disable)");
+            _mnuDisable.Click += async (s, e) => await ToggleSelectedAdapterPowerAsync(false);
 
             _ctxGrid.Items.AddRange(new ToolStripItem[]
             {
-                mnuMoveTop,
-                mnuBlink,
+                _mnuMoveTop,
+                _mnuBlink,
                 new ToolStripSeparator(),
-                mnuCopyIp,
-                mnuCopyMac,
+                _mnuCopyIp,
+                _mnuCopyMac,
                 new ToolStripSeparator(),
-                mnuDhcp,
-                mnuEnable,
-                mnuDisable
+                _mnuDhcp,
+                _mnuEnable,
+                _mnuDisable
             });
 
             _ctxGrid.Opening += (s, e) =>
             {
                 var it = GetSelectedGridAdapter();
                 if (it == null) { e.Cancel = true; return; }
-                mnuCopyIp.Enabled = !string.IsNullOrWhiteSpace(it.CurrentIPText);
-                mnuCopyMac.Enabled = !string.IsNullOrWhiteSpace(it.MacAddress);
-                mnuEnable.Enabled = it.Status != "Up";
-                mnuDisable.Enabled = it.Status == "Up";
+                _mnuCopyIp.Enabled = !string.IsNullOrWhiteSpace(it.CurrentIPText);
+                _mnuCopyMac.Enabled = !string.IsNullOrWhiteSpace(it.MacAddress);
+                _mnuEnable.Enabled = it.Status != "Up";
+                _mnuDisable.Enabled = it.Status == "Up";
             };
         }
 
@@ -1802,7 +2152,7 @@ namespace BatchIP
             }
             finally
             {
-                _btnTestPing.Text = "Test Ping mạng";
+                _btnTestPing.Text = L.T("Test Ping mạng", "Test Ping");
                 if (_isBusy) SetBusy(false, "Sẵn sàng");
             }
         }
@@ -1884,7 +2234,7 @@ namespace BatchIP
                 }
                 else if (!busy)
                 {
-                    _lblStatus.Text = DefaultLogHeaderText;
+                    _lblStatus.Text = GetDefaultLogHeaderText();
                     _lblStatus.ForeColor = Color.FromArgb(200, 210, 224);
                 }
             }

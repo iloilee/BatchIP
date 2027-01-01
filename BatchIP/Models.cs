@@ -15,12 +15,16 @@ namespace BatchIP
         public string LinkSpeedText { get; set; } = "-";
         public string MacAddress { get; set; } = "";
         public bool IsOnboard { get; set; }
+        public bool IsTeam { get; set; }
         public bool IsVirtual { get; set; }
         public List<string> CurrentIPs { get; set; } = new List<string>();
+        public List<int> CurrentPrefixes { get; set; } = new List<int>();
         public int CurrentPrefix { get; set; } = 24;
         public string CurrentIPText { get; set; } = "DHCP / Chưa đặt";
         public List<string> CurrentGWs { get; set; } = new List<string>();
         public List<string> CurrentDNS { get; set; } = new List<string>();
+        public bool AutomaticMetric { get; set; } = true;
+        public int InterfaceMetric { get; set; } = 0;
         public int NetbiosOption { get; set; }
         public bool IPv6Enabled { get; set; } = true;
         public bool FileShareEnabled { get; set; } = true;
@@ -50,6 +54,7 @@ namespace BatchIP
         public string Gateway2 { get; set; } = "";
         public string Dns1 { get; set; } = "8.8.8.8";
         public string Dns2 { get; set; } = "8.8.4.4";
+        public string Language { get; set; } = "vi";
         public bool OnboardRootEnabled { get; set; } = false;
         public int OnboardRootOctet { get; set; } = 200;
         public string OnboardRootPrefix { get; set; } = "on";
@@ -62,9 +67,12 @@ namespace BatchIP
         public string MacAddress { get; set; } = "";
         public string OriginalName { get; set; } = "";
         public List<string> IPs { get; set; } = new List<string>();
+        public List<int> IpPrefixes { get; set; } = new List<int>();
         public int PrefixLength { get; set; } = 24;
         public List<string> Gateways { get; set; } = new List<string>();
         public List<string> DNS { get; set; } = new List<string>();
+        public bool? AutomaticMetric { get; set; }
+        public int InterfaceMetric { get; set; }
         public int NetbiosOption { get; set; }
         public bool IPv6Enabled { get; set; } = true;
         public bool FileShareEnabled { get; set; } = true;
