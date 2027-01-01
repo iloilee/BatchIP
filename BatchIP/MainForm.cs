@@ -48,6 +48,7 @@ namespace BatchIP
         private Button _btnNextPrefix, _btnResetDns, _btnTestPing, _btnCheckIp, _btnRollback, _btnRefresh, _btnApply;
         private Button _btnToggleDescCol;
         private bool _isDescCollapsed;
+        private int _pinnedRootInterfaceIndex = -1;
         private const string DefaultLogHeaderText = "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên";
         private Panel _pnlTop;
         private FlowLayoutPanel _flwToolbarBtns;
@@ -134,11 +135,11 @@ namespace BatchIP
             _gbIp = CreateCard("1. Dải IP && Sinh số thứ tự");
             tlpTop.Controls.Add(_gbIp, 0, 0);
 
-            var tlpIp = MakeCardGrid(7);
+            var tlpIp = MakeCardGrid(6);
             tlpIp.ColumnCount = 2;
             tlpIp.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             tlpIp.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            for (int r = 0; r < 6; r++) tlpIp.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            for (int r = 0; r < 5; r++) tlpIp.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             tlpIp.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             _gbIp.Controls.Add(tlpIp);
 
@@ -200,27 +201,38 @@ namespace BatchIP
             tlpIp.Controls.Add(pnlSeqBtns, 0, 3);
             tlpIp.SetColumnSpan(pnlSeqBtns, 2);
 
-            // Row 4: Đổi tên card theo IP
+            // Row 4: Đổi tên card theo IP + Tiền tố + Xoay ký tự (chung 1 dòng)
+            var flwRenameRow = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                WrapContents = false,
+                Margin = new Padding(0, D(6), 0, 0)
+            };
             _chkRename = new CheckBox
             {
-                Text = "Đổi tên card theo IP (VD: z200, z201, z202...)",
+                Text = "Đổi tên card theo IP",
                 Font = regularFont,
                 ForeColor = Color.Black,
                 Checked = true,
                 AutoSize = true,
-                Margin = new Padding(0, D(6), 0, D(4))
+                Margin = new Padding(0, D(4), D(10), 0)
             };
-            tlpIp.Controls.Add(_chkRename, 0, 4);
-            tlpIp.SetColumnSpan(_chkRename, 2);
-
-            // Row 5: Ký tự tiền tố + Xoay ký tự
-            tlpIp.Controls.Add(MakeCellLabel("Ký tự tiền tố:", regularFont), 0, 5);
-            var flwPrefix = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 0) };
-            _txtNamePrefix = new TextBox { Font = regularFont, Width = D(58), Margin = new Padding(0, 2, D(6), 0) };
-            _btnNextPrefix = MakeFlatButton("Xoay ký tự", 0, 0, D(98), D(27), regularFont);
+            _toolTip.SetToolTip(_chkRename, "Đổi tên card theo IP (VD: z200, z201, z202...)");
+            var lblPrefix = new Label
+            {
+                Text = "Tiền tố:",
+                Font = regularFont,
+                ForeColor = Color.Black,
+                AutoSize = true,
+                Margin = new Padding(0, D(5), D(4), 0)
+            };
+            _txtNamePrefix = new TextBox { Font = regularFont, Width = D(48), Margin = new Padding(0, D(2), D(6), 0) };
+            _btnNextPrefix = MakeFlatButton("Xoay ký tự", 0, 0, D(92), D(26), regularFont);
             _btnNextPrefix.Margin = new Padding(0);
-            flwPrefix.Controls.AddRange(new Control[] { _txtNamePrefix, _btnNextPrefix });
-            tlpIp.Controls.Add(flwPrefix, 1, 5);
+            flwRenameRow.Controls.AddRange(new Control[] { _chkRename, lblPrefix, _txtNamePrefix, _btnNextPrefix });
+            tlpIp.Controls.Add(flwRenameRow, 0, 4);
+            tlpIp.SetColumnSpan(flwRenameRow, 2);
 
             // =========================================================================
             // Card 2: Gateway & DNS
@@ -648,14 +660,15 @@ namespace BatchIP
 
             this.Shown += async (s, e) =>
             {
-                int desiredLogH = D(155);
-                if (_splitMain.Height > _splitMain.Panel1MinSize + _splitMain.Panel2MinSize + D(12))
-                    _splitMain.SplitterDistance = Math.Max(_splitMain.Panel1MinSize, _splitMain.Height - desiredLogH);
+                int desiredGridH = _dgv.ColumnHeadersHeight + (9 * _dgv.RowTemplate.Height) + D(6);
+                int maxGridH = _splitMain.Height - _splitMain.Panel2MinSize - _splitMain.SplitterWidth;
+                if (maxGridH > _splitMain.Panel1MinSize)
+                    _splitMain.SplitterDistance = Math.Max(_splitMain.Panel1MinSize, Math.Min(desiredGridH, maxGridH));
 
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP v1.6 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog("BatchIP v1.7 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
             };
         }
 
@@ -698,6 +711,7 @@ namespace BatchIP
             ReportProgress("Đang quét danh sách card mạng...", 0, 0);
             bool includeVirtual = _chkShowVirtual.Checked;
             var loaded = await Task.Run(() => _net.LoadAdapters(includeVirtual));
+            _pinnedRootInterfaceIndex = -1;
             _adapters.Clear();
             _adapters.AddRange(loaded);
             RecalculatePreview();
@@ -803,9 +817,14 @@ namespace BatchIP
                 int prevIdx = _dgv.CurrentCell != null ? _dgv.CurrentCell.RowIndex : -1;
                 _dgv.Rows.Clear();
 
+                bool hasPinnedRoot = _pinnedRootInterfaceIndex > 0 && _adapters.Any(a => a.InterfaceIndex == _pinnedRootInterfaceIndex);
+
                 foreach (var item in _adapters)
                 {
                     bool isSlowLink = item.Status == "Up" && item.SpeedBps > 0 && item.SpeedBps < 1000000000L;
+                    bool highlightAsOnboard = hasPinnedRoot
+                        ? (item.InterfaceIndex == _pinnedRootInterfaceIndex)
+                        : item.IsOnboard;
                     string statusColText = isSlowLink
                         ? (item.Status + " · " + item.LinkSpeedText + " ⚠")
                         : (item.Status + " · " + item.LinkSpeedText);
@@ -813,7 +832,7 @@ namespace BatchIP
                     int rowIdx = _dgv.Rows.Add(
                         item.Selected,
                         item.Name,
-                        item.IsOnboard ? "ONBOARD" : "Card rời",
+                        highlightAsOnboard ? "ONBOARD" : "Card rời",
                         statusColText,
                         item.Description,
                         item.CurrentIPText,
@@ -848,14 +867,18 @@ namespace BatchIP
                         row.Cells["colInfo"].ToolTipText = "Card đang " + item.Status;
                     }
 
-                    if (item.IsOnboard)
+                    if (highlightAsOnboard)
                     {
                         row.Cells["colType"].Style.BackColor = Color.FromArgb(255, 236, 179);
                         row.Cells["colType"].Style.ForeColor = Color.FromArgb(140, 74, 0);
                         row.Cells["colType"].Style.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+                        row.Cells["colType"].Style.SelectionBackColor = Color.FromArgb(255, 224, 130);
+                        row.Cells["colType"].Style.SelectionForeColor = Color.FromArgb(120, 60, 0);
                         row.DefaultCellStyle.BackColor = item.Selected
                             ? Color.FromArgb(255, 249, 219)
                             : Color.FromArgb(255, 252, 235);
+                        row.DefaultCellStyle.SelectionBackColor = Color.FromArgb(255, 238, 173);
+                        row.DefaultCellStyle.SelectionForeColor = Color.FromArgb(40, 28, 0);
                     }
                     else
                     {
@@ -1443,6 +1466,7 @@ namespace BatchIP
             var it = GetSelectedGridAdapter();
             if (it == null) return;
 
+            _pinnedRootInterfaceIndex = it.InterfaceIndex;
             it.Selected = true;
             _adapters.Remove(it);
             _adapters.Insert(0, it);
@@ -1452,7 +1476,7 @@ namespace BatchIP
                 _dgv.ClearSelection();
                 _dgv.Rows[0].Selected = true;
             }
-            WriteLog("Đã đưa [" + it.Name + "] lên đầu bảng để nhận IP gốc.", "INFO");
+            WriteLog("Đã đưa [" + it.Name + "] lên đầu bảng để nhận IP gốc (chỉ tô vàng card này).", "INFO");
         }
 
         private void CopySelectedAdapterField(Func<AdapterItem, string> selector, string label)
