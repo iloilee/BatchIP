@@ -36,6 +36,7 @@ namespace BatchIP
         public string NewGateway { get; set; } = "";
         public string Metric { get; set; } = "Tự động";
         public string NewDNS { get; set; } = "";
+        public bool ClearDns { get; set; }
     }
 
     public sealed class AppConfig

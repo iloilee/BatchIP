@@ -40,19 +40,31 @@ namespace BatchIP
         // Controls
         private GroupBox _gbIp, _gbNet, _gbOpt;
         private TextBox _txtSubnetBase, _txtNamePrefix, _txtGw1, _txtGw2, _txtDns1, _txtDns2, _txtLog;
-        private ComboBox _cmbSubnetMask, _cmbGwMode;
+        private static readonly (string Name, string Dns1, string Dns2)[] DnsPresets =
+        {
+            ("Google DNS", "8.8.8.8", "8.8.4.4"),
+            ("Cloudflare", "1.1.1.1", "1.0.0.1"),
+            ("Google + CF", "8.8.8.8", "1.1.1.1"),
+            ("VNPT", "203.162.4.191", "203.162.4.190"),
+            ("Viettel", "203.113.131.1", "203.113.131.2"),
+            ("FPT", "210.245.24.20", "210.245.24.22"),
+            ("Quad9", "9.9.9.9", "149.112.112.112"),
+            ("Tùy chỉnh", "", "")
+        };
+
+        private ComboBox _cmbSubnetMask, _cmbGwMode, _cmbDnsPreset;
         private NumericUpDown _numStartOctet;
         private RadioButton _rbAsc, _rbDesc;
         private CheckBox _chkRename, _chkSetDns, _chkClearOld, _chkDisableNetbios, _chkDisableFileShare, _chkDisableQoS, _chkDisableIPv6, _chkDisablePowerSave, _chkEnableIcmpFirewall, _chkShowVirtual;
         private ContextMenuStrip _ctxGrid;
-        private Button _btnNextPrefix, _btnResetDns, _btnTestPing, _btnCheckIp, _btnRollback, _btnRefresh, _btnApply;
+        private Button _btnNextPrefix, _btnTestPing, _btnCheckIp, _btnRollback, _btnRefresh, _btnApply;
         private Button _btnToggleDescCol;
         private bool _isDescCollapsed;
         private int _pinnedRootInterfaceIndex = -1;
         private const string DefaultLogHeaderText = "Nhật ký thao tác (Log)  —  Mẹo: Sửa trực tiếp [Tên mới], [IP mới], [Chọn Gateway], [Metric] trên bảng phía trên";
         private Panel _pnlTop;
         private FlowLayoutPanel _flwToolbarBtns;
-        private Label _lblSummary, _lblStatus;
+        private Label _lblSummary, _lblStatus, _lblNetModeHint;
         private ProgressBar _prgStatus;
         private ToolTip _toolTip;
         private SplitContainer _splitMain;
@@ -113,7 +125,7 @@ namespace BatchIP
             _pnlTop = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = D(238),
+                Height = D(216),
                 Padding = new Padding(D(10), D(8), D(10), D(4))
             };
 
@@ -235,82 +247,105 @@ namespace BatchIP
             tlpIp.SetColumnSpan(flwRenameRow, 2);
 
             // =========================================================================
-            // Card 2: Gateway & DNS
+            // Card 2: Gateway & DNS (Mẫu B — Căn thẳng cột trái + 1 dòng DNS preset)
             // =========================================================================
-            _gbNet = CreateCard("2. Gateway (1 hoặc 2 Gateway) && DNS");
+            _gbNet = CreateCard("2. Gateway && DNS");
             tlpTop.Controls.Add(_gbNet, 1, 0);
 
-            var tlpNet = MakeCardGrid(7);
+            var tlpNet = MakeCardGrid(5);
             tlpNet.ColumnCount = 2;
-            tlpNet.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            tlpNet.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(64)));
             tlpNet.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            for (int r = 0; r < 6; r++) tlpNet.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            tlpNet.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            tlpNet.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            tlpNet.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             tlpNet.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpNet.RowStyles.Add(new RowStyle(SizeType.Absolute, D(34)));
             _gbNet.Controls.Add(tlpNet);
 
-            // Row 0: Chế độ Gateway
+            // Row 0: Chế độ Gateway (3 chế độ gọn chuẩn)
             tlpNet.Controls.Add(MakeCellLabel("Chế độ:", regularFont), 0, 0);
-            _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 4) };
+            _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 6) };
             _cmbGwMode.Items.AddRange(new object[]
             {
                 "Chung 1 Gateway (Tất cả dùng Gateway 1)",
-                "Chỉ card đầu dùng Gateway 1 (Còn lại trống)",
-                "2 Gateway - Chia nửa (Đầu Gateway 1 / Sau Gateway 2)",
-                "2 Gateway - Xen kẽ (Lẻ Gateway 1 / Chẵn Gateway 2)",
-                "Tùy chỉnh từng card trên bảng"
+                "Chỉ card đầu có Gateway 1 & DNS (Còn lại chỉ IP + Subnet)",
+                "2 Gateway (Tự chỉnh từng card trên bảng)"
             });
             _cmbGwMode.SelectedIndex = 0;
             tlpNet.Controls.Add(_cmbGwMode, 1, 0);
 
-            // Row 1: Gateway 1
-            tlpNet.Controls.Add(MakeCellLabel("Gateway 1:", regularFont), 0, 1);
-            var pnlGw1 = MakeTwoColRow(52F, 48F, D(28));
-            _txtGw1 = new TextBox { Text = _savedCfg.Gateway1, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, D(6), 0) };
-            pnlGw1.Controls.Add(_txtGw1, 0, 0);
-            pnlGw1.Controls.Add(MakeInlineMuted("(Gateway chính)", regularFont), 1, 0);
-            tlpNet.Controls.Add(pnlGw1, 1, 1);
+            // Row 1: GW 1 + GW 2 song song trên 1 hàng
+            tlpNet.Controls.Add(MakeCellLabel("GW 1:", regularFont), 0, 1);
+            var pnlGws = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 2, 0, 6), Height = D(28) };
+            pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46F));
+            pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            pnlGws.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54F));
+            _txtGw1 = new TextBox { Text = _savedCfg.Gateway1, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 0) };
+            var lblGw2 = new Label
+            {
+                Text = "GW 2:",
+                Font = regularFont,
+                ForeColor = Color.Black,
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(D(8), D(3), D(4), 0)
+            };
+            _txtGw2 = new TextBox { Text = _savedCfg.Gateway2, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 0) };
+            _toolTip.SetToolTip(_txtGw2, "Chỉ mở khi chọn chế độ 2 Gateway (Tự chỉnh từng card trên bảng)");
+            pnlGws.Controls.Add(_txtGw1, 0, 0);
+            pnlGws.Controls.Add(lblGw2, 1, 0);
+            pnlGws.Controls.Add(_txtGw2, 2, 0);
+            tlpNet.Controls.Add(pnlGws, 1, 1);
 
-            // Row 2: Gateway 2
-            tlpNet.Controls.Add(MakeCellLabel("Gateway 2:", regularFont), 0, 2);
-            var pnlGw2 = MakeTwoColRow(52F, 48F, D(28));
-            _txtGw2 = new TextBox { Text = _savedCfg.Gateway2, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, D(6), 0) };
-            pnlGw2.Controls.Add(_txtGw2, 0, 0);
-            pnlGw2.Controls.Add(MakeInlineMuted("(Trống nếu chỉ 1 GW)", regularFont), 1, 0);
-            tlpNet.Controls.Add(pnlGw2, 1, 2);
-
-            // Row 3: Checkbox DNS
+            // Row 2: [x] DNS + Preset ComboBox + DNS 1 + DNS 2 trên 1 hàng duy nhất
             _chkSetDns = new CheckBox
             {
-                Text = "Cấu hình DNS cho các card được chọn",
+                Text = "DNS:",
                 Font = regularFont,
                 ForeColor = Color.Black,
                 Checked = true,
                 AutoSize = true,
-                Margin = new Padding(0, D(8), 0, D(4))
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, D(4), 0, D(2))
             };
-            tlpNet.Controls.Add(_chkSetDns, 0, 3);
-            tlpNet.SetColumnSpan(_chkSetDns, 2);
+            tlpNet.Controls.Add(_chkSetDns, 0, 2);
 
-            // Row 4: DNS Chính + Google DNS
-            tlpNet.Controls.Add(MakeCellLabel("DNS Chính:", regularFont), 0, 4);
-            var pnlDns1 = MakeTwoColRow(48F, 52F, D(29));
-            _txtDns1 = new TextBox { Text = _savedCfg.Dns1, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, D(6), 0) };
-            _btnResetDns = MakeGridButton("Google DNS", regularFont);
-            _btnResetDns.Margin = new Padding(0, 0, 0, D(2));
-            pnlDns1.Controls.Add(_txtDns1, 0, 0);
-            pnlDns1.Controls.Add(_btnResetDns, 1, 0);
-            tlpNet.Controls.Add(pnlDns1, 1, 4);
+            var pnlDnsRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 2, 0, 2), Height = D(28) };
+            pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36F));
+            pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
+            pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
+            _cmbDnsPreset = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 1, D(4), 0) };
+            foreach (var p in DnsPresets) _cmbDnsPreset.Items.Add(p.Name);
+            _txtDns1 = new TextBox { Text = _savedCfg.Dns1, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(D(2), 1, D(2), 0) };
+            _txtDns2 = new TextBox { Text = _savedCfg.Dns2, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(D(2), 1, 0, 0) };
+            _cmbDnsPreset.SelectedIndex = FindDnsPresetIndex(_savedCfg.Dns1, _savedCfg.Dns2);
+            pnlDnsRow.Controls.Add(_cmbDnsPreset, 0, 0);
+            pnlDnsRow.Controls.Add(_txtDns1, 1, 0);
+            pnlDnsRow.Controls.Add(_txtDns2, 2, 0);
+            tlpNet.Controls.Add(pnlDnsRow, 1, 2);
 
-            // Row 5: DNS Phụ + Test Ping mạng
-            tlpNet.Controls.Add(MakeCellLabel("DNS Phụ:", regularFont), 0, 5);
-            var pnlDns2 = MakeTwoColRow(48F, 52F, D(29));
-            _txtDns2 = new TextBox { Text = _savedCfg.Dns2, Font = regularFont, Dock = DockStyle.Fill, Margin = new Padding(0, 2, D(6), 0) };
-            _btnTestPing = MakeGridButton("Test Ping mạng", regularFont);
-            _btnTestPing.Margin = new Padding(0, 0, 0, D(2));
+            // Row 4: Action bar đáy (trạng thái động + nút Test Ping mạng cùng màu ÁP DỤNG)
+            var pnlNetAction = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, D(4), 0, 0) };
+            pnlNetAction.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            pnlNetAction.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            _lblNetModeHint = new Label
+            {
+                Text = "Tất cả card dùng GW1 + DNS",
+                Font = new Font("Segoe UI", 8.2F),
+                ForeColor = _clrTextMuted,
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, D(8), 0)
+            };
+            _btnTestPing = MakeFlatButton("Test Ping mạng", 0, 0, D(120), D(28), new Font("Segoe UI", 9F, FontStyle.Bold), isPrimary: true);
+            _btnTestPing.Margin = new Padding(0);
             _toolTip.SetToolTip(_btnTestPing, "Kiểm tra Ping tới Gateway và 8.8.8.8");
-            pnlDns2.Controls.Add(_txtDns2, 0, 0);
-            pnlDns2.Controls.Add(_btnTestPing, 1, 0);
-            tlpNet.Controls.Add(pnlDns2, 1, 5);
+            pnlNetAction.Controls.Add(_lblNetModeHint, 0, 0);
+            pnlNetAction.Controls.Add(_btnTestPing, 1, 0);
+            tlpNet.Controls.Add(pnlNetAction, 0, 4);
+            tlpNet.SetColumnSpan(pnlNetAction, 2);
 
             // =========================================================================
             // Card 3: Tối ưu Server & Thao tác
@@ -573,11 +608,17 @@ namespace BatchIP
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_txtNamePrefix.Text.Trim(), Array.Empty<string>());
                 RecalculatePreview();
             };
-            _btnResetDns.Click += (s, e) =>
+            _cmbDnsPreset.SelectedIndexChanged += (s, e) =>
             {
-                _chkSetDns.Checked = true;
-                _txtDns1.Text = "8.8.8.8";
-                _txtDns2.Text = "8.8.4.4";
+                if (_suppressEvents) return;
+                int idx = _cmbDnsPreset.SelectedIndex;
+                if (idx >= 0 && idx < DnsPresets.Length - 1)
+                {
+                    _suppressEvents = true;
+                    _txtDns1.Text = DnsPresets[idx].Dns1;
+                    _txtDns2.Text = DnsPresets[idx].Dns2;
+                    _suppressEvents = false;
+                }
                 RecalculatePreview();
             };
 
@@ -592,8 +633,8 @@ namespace BatchIP
             _txtGw1.TextChanged += (s, e) => RecalculatePreview();
             _txtGw2.TextChanged += (s, e) => RecalculatePreview();
             _chkSetDns.CheckedChanged += (s, e) => RecalculatePreview();
-            _txtDns1.TextChanged += (s, e) => RecalculatePreview();
-            _txtDns2.TextChanged += (s, e) => RecalculatePreview();
+            _txtDns1.TextChanged += (s, e) => { if (!_suppressEvents) { SyncDnsPresetSelection(); RecalculatePreview(); } };
+            _txtDns2.TextChanged += (s, e) => { if (!_suppressEvents) { SyncDnsPresetSelection(); RecalculatePreview(); } };
 
             _chkShowVirtual.CheckedChanged += async (s, e) => await RefreshAdaptersAsync();
             _btnRefresh.Click += async (s, e) => await RefreshAdaptersAsync();
@@ -624,11 +665,24 @@ namespace BatchIP
                 else if (colName == "colGwRole")
                 {
                     _suppressEvents = true;
-                    _cmbGwMode.SelectedIndex = 4;
+                    _cmbGwMode.SelectedIndex = 2;
                     _suppressEvents = false;
                     var it = _adapters[e.RowIndex];
                     it.NewGateway = ResolveGatewayForRow(it.GwRole, _txtGw1.Text, _txtGw2.Text);
+                    if (it.GwRole == "Không")
+                    {
+                        it.ClearDns = true;
+                        it.NewDNS = "(Trống)";
+                    }
+                    else
+                    {
+                        it.ClearDns = false;
+                        it.NewDNS = BuildDnsDisplayText();
+                    }
                     _dgv.Rows[e.RowIndex].Cells["colNewGW"].Value = it.NewGateway;
+                    _dgv.Rows[e.RowIndex].Cells["colNewDNS"].Value = it.NewDNS;
+                    _dgv.Rows[e.RowIndex].Cells["colNewDNS"].Style.ForeColor = it.ClearDns ? Color.Gray : Color.Black;
+                    UpdateNetModeHint();
                 }
             };
 
@@ -668,7 +722,7 @@ namespace BatchIP
                 await RefreshAdaptersAsync();
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
-                WriteLog("BatchIP v1.7 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
+                WriteLog("BatchIP v1.8 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'", "INFO");
             };
         }
 
@@ -753,17 +807,11 @@ namespace BatchIP
             string gw2 = _txtGw2.Text.Trim();
             int gwModeIdx = _cmbGwMode.SelectedIndex;
 
-            string dnsText = "(Giữ nguyên)";
-            if (_chkSetDns.Checked)
-            {
-                var d = new[] { _txtDns1.Text.Trim(), _txtDns2.Text.Trim() }.Where(x => !string.IsNullOrWhiteSpace(x));
-                dnsText = string.Join(", ", d);
-            }
+            string dnsText = BuildDnsDisplayText();
 
             foreach (var item in _adapters)
                 item.IsServerRoot = false;
 
-            int selCount = _adapters.Count(a => a.Selected);
             int selPos = 0;
             int nextOctet = startOctet;
 
@@ -775,6 +823,7 @@ namespace BatchIP
                     item.NewName = item.Name;
                     item.NewGateway = "";
                     item.NewDNS = "";
+                    item.ClearDns = false;
                     continue;
                 }
 
@@ -787,26 +836,76 @@ namespace BatchIP
                     ? (namePrefix + octet)
                     : item.Name;
 
-                switch (gwModeIdx)
+                if (gwModeIdx == 0)
                 {
-                    case 0: item.GwRole = "Gateway 1"; break;
-                    case 1: item.GwRole = (selPos == 0) ? "Gateway 1" : "Không"; break;
-                    case 2:
-                        int half = (int)Math.Ceiling(selCount / 2.0);
-                        item.GwRole = selPos < half ? "Gateway 1" : "Gateway 2";
-                        break;
-                    case 3:
-                        item.GwRole = (selPos % 2 == 0) ? "Gateway 1" : "Gateway 2";
-                        break;
+                    item.GwRole = "Gateway 1";
+                    item.ClearDns = false;
+                }
+                else if (gwModeIdx == 1)
+                {
+                    if (selPos == 0)
+                    {
+                        item.GwRole = "Gateway 1";
+                        item.ClearDns = false;
+                    }
+                    else
+                    {
+                        item.GwRole = "Không";
+                        item.ClearDns = true;
+                    }
+                }
+                else
+                {
+                    item.ClearDns = (item.GwRole == "Không");
                 }
 
                 item.NewGateway = ResolveGatewayForRow(item.GwRole, gw1, gw2);
-                item.NewDNS = dnsText;
+                item.NewDNS = item.ClearDns ? "(Trống)" : dnsText;
                 selPos++;
             }
 
+            UpdateNetModeHint();
             SyncItemsToGrid();
             UpdateSummaryBadge();
+        }
+
+        private string BuildDnsDisplayText()
+        {
+            if (!_chkSetDns.Checked) return "(Giữ nguyên)";
+            var d = new[] { _txtDns1.Text.Trim(), _txtDns2.Text.Trim() }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+            return d.Length > 0 ? string.Join(", ", d) : "(Trống)";
+        }
+
+        private static int FindDnsPresetIndex(string dns1, string dns2)
+        {
+            string d1 = (dns1 ?? "").Trim();
+            string d2 = (dns2 ?? "").Trim();
+            for (int i = 0; i < DnsPresets.Length - 1; i++)
+            {
+                if (string.Equals(DnsPresets[i].Dns1, d1, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(DnsPresets[i].Dns2, d2, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            return DnsPresets.Length - 1;
+        }
+
+        private void SyncDnsPresetSelection()
+        {
+            if (_cmbDnsPreset == null) return;
+            _suppressEvents = true;
+            _cmbDnsPreset.SelectedIndex = FindDnsPresetIndex(_txtDns1.Text, _txtDns2.Text);
+            _suppressEvents = false;
+        }
+
+        private void UpdateNetModeHint()
+        {
+            if (_lblNetModeHint == null || _cmbGwMode == null) return;
+            switch (_cmbGwMode.SelectedIndex)
+            {
+                case 0: _lblNetModeHint.Text = "Tất cả card dùng GW1 + DNS"; break;
+                case 1: _lblNetModeHint.Text = "Card đầu: GW1 + DNS · Còn lại: chỉ IP + Subnet"; break;
+                default: _lblNetModeHint.Text = "Đang bật chế độ 2 Gateway (chỉnh trên bảng)"; break;
+            }
         }
 
         private void SyncItemsToGrid()
@@ -891,6 +990,10 @@ namespace BatchIP
                         row.Cells["colNewIP"].Style.ForeColor = Color.FromArgb(196, 43, 28);
                         row.Cells["colNewIP"].Style.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
                     }
+                    if (item.NewDNS == "(Trống)")
+                    {
+                        row.Cells["colNewDNS"].Style.ForeColor = Color.Gray;
+                    }
                 }
 
                 if (prevIdx >= 0 && prevIdx < _dgv.Rows.Count)
@@ -919,10 +1022,14 @@ namespace BatchIP
                     item.PrefixLength = pLen;
                 item.GwRole = Convert.ToString(row.Cells["colGwRole"].Value) ?? "Gateway 1";
                 item.Metric = Convert.ToString(row.Cells["colMetric"].Value) ?? "Tự động";
-                if (_cmbGwMode.SelectedIndex == 4)
+                if (_cmbGwMode.SelectedIndex == 2)
                 {
                     item.NewGateway = ResolveGatewayForRow(item.GwRole, _txtGw1.Text, _txtGw2.Text);
+                    item.ClearDns = (item.GwRole == "Không");
+                    item.NewDNS = item.ClearDns ? "(Trống)" : BuildDnsDisplayText();
                     row.Cells["colNewGW"].Value = item.NewGateway;
+                    row.Cells["colNewDNS"].Value = item.NewDNS;
+                    row.Cells["colNewDNS"].Style.ForeColor = item.ClearDns ? Color.Gray : Color.Black;
                 }
             }
             UpdateSummaryBadge();
@@ -950,9 +1057,10 @@ namespace BatchIP
         {
             _txtNamePrefix.Enabled = _chkRename.Checked;
             _btnNextPrefix.Enabled = _chkRename.Checked;
+            _txtGw2.Enabled = (_cmbGwMode != null && _cmbGwMode.SelectedIndex == 2);
+            if (_cmbDnsPreset != null) _cmbDnsPreset.Enabled = _chkSetDns.Checked;
             _txtDns1.Enabled = _chkSetDns.Checked;
             _txtDns2.Enabled = _chkSetDns.Checked;
-            _btnResetDns.Enabled = _chkSetDns.Checked;
         }
 
         private void SwapAdapterOrder(int direction)
