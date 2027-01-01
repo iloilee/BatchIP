@@ -525,7 +525,12 @@ namespace BatchIP
                     else
                         SetInterfaceMetric(scope, idx, true, 0);
 
-                    if (options.SetDns)
+                    if (it.ClearDns)
+                    {
+                        ClearStaticDnsServers(scope, idx, currName);
+                        log("  -> Đã bỏ trống DNS (chỉ IP + Subnet)", "INFO");
+                    }
+                    else if (options.SetDns)
                     {
                         SetDnsServers(scope, idx, currName, options.DnsServers);
                         string dnsApplied = (options.DnsServers != null && options.DnsServers.Count > 0)
@@ -1230,6 +1235,31 @@ namespace BatchIP
                 for (int i = 1; i < targetDns.Length; i++)
                     RunNetsh("interface ipv4 add dnsservers name=" + ifIndex + " address=" + targetDns[i] + " index=" + (i + 1) + " validate=no");
             }
+        }
+
+        private void ClearStaticDnsServers(ManagementScope scope, int ifIndex, string currName)
+        {
+            try
+            {
+                var cimV2 = new ManagementScope(CimV2ScopePath);
+                cimV2.Connect();
+                using (var s = new ManagementObjectSearcher(cimV2, new ObjectQuery(
+                    "SELECT * FROM Win32_NetworkAdapterConfiguration WHERE InterfaceIndex=" + ifIndex)))
+                {
+                    foreach (ManagementObject o in s.Get())
+                    {
+                        using (o)
+                        {
+                            var inParams = o.GetMethodParameters("SetDNSServerSearchOrder");
+                            inParams["DNSServerSearchOrder"] = null;
+                            o.InvokeMethod("SetDNSServerSearchOrder", inParams, null);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            TryRunNetsh("interface ipv4 set dnsservers name=" + ifIndex + " source=static address=none");
         }
 
         private bool VerifyDnsServersMatch(ManagementScope scope, int ifIndex, string[] expected)
