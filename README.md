@@ -2,8 +2,8 @@
 
 # BatchIP
 
-**Bulk Windows NIC IP, Gateway, DNS & Network Optimization Utility**  
-*Tool cấu hình IP card mạng hàng loạt cho Server & Phòng Net (C# WinForms • .NET Framework 4.8)*
+**Bulk Windows IP, Gateway, DNS & Network Adapter Optimizer**  
+*Tool cấu hình IP card mạng hàng loạt cho Server, Phòng Net & PC cá nhân (C# WinForms • .NET Framework 4.8)*
 
 [![Latest Release](https://img.shields.io/github/v/release/iloilee/BatchIP?style=flat-square&color=blue)](https://github.com/iloilee/BatchIP/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Server%202016--2022-0078D6?style=flat-square&logo=windows)](https://github.com/iloilee/BatchIP)
@@ -15,7 +15,7 @@
 
 <br />
 
-<img src="docs/screenshot.jpg" alt="BatchIP UI" width="900" />
+<img src="docs/screenshot.jpg" alt="BatchIP UI" width="960" />
 
 </div>
 
@@ -25,34 +25,37 @@
 
 ## English
 
-**BatchIP** is a portable, single-file Windows desktop utility built with C# WinForms (`.NET Framework 4.8`) to bulk-configure multiple physical network adapters (IPs, Gateways, Metrics, DNS, adapter names), detect IP conflicts, apply server network optimizations, and safely roll back changes on Windows 10/11 and Windows Server 2016/2019/2022.
+**BatchIP** is a portable, single-file Windows desktop utility built with C# WinForms (`.NET Framework 4.8`) to bulk-configure multiple network adapters (IPs, Subnet, Gateways, Metrics, DNS, adapter names), detect IP conflicts, apply Server/PC network optimizations, export IP handoff reports, and safely roll back changes on Windows 10/11 and Windows Server 2016/2019/2022.
 
 ### Quick Download
 - Download the standalone **`BatchIP.exe`** from [GitHub Releases (Latest)](https://github.com/iloilee/BatchIP/releases/latest).
 - No installation required — run directly **as Administrator**.
 
-### Key Features
+### Key Features (`v2.2`)
 
-1. **Smart NIC Detection & Management**
-   - Automatically filters physical NICs, prioritizing `Up` adapters and high-speed links (`1 Gbps` / `10 Gbps`), with an orange warning for `Up` links running under `1 Gbps` (`100 Mbps` / `10 Mbps`).
-   - Detects **Onboard** NICs with a dedicated notice and quick `ncpa.cpl` shortcut.
-   - Designate an **Onboard / Primary Server (CCU) NIC** with quick IP presets (`.200`, `.250`, `.254`) synced with the starting IP and custom prefixes (`on200`, `ccu250`, etc.), automatically skipping the primary IP when numbering expansion NICs.
-   - Port blinking for physical NIC identification, collapsible NIC hardware column (**Thu gọn NIC** or drag-resize in fullscreen), and a right-click context menu (Set Primary, Blink Port, Copy IP/MAC, Switch to DHCP, Enable/Disable NIC).
+1. **Modern Maximized UI, Bilingual (`VI | EN`) & Profiles**
+   - Opens **maximized** with a compact 3-card top layout and expanded live CMD log.
+   - Instant **`VI | EN`** language switcher (default `VI`, persisted in `BatchIP_Config.json`).
+   - Quick **`Server | Personal PC`** optimization preset toggle (`Server` disables NetBIOS, File Sharing, QoS, IPv6 & enables rename; `Personal PC` keeps them safe for home/office machines).
+   - High-DPI crisp Fluent blue checkboxes across cards and table rows.
 
-2. **Batch IP, Naming & Dual-Gateway**
-   - Assign sequential IPs by subnet range (`192.168.1.`, `192.168.254.`, or custom) with ascending (`.200, .201...`) and descending (`.253, .252...`) presets.
-   - Automatically rename adapters based on IP with rotating prefixes (`z` → `x` → `c`...) using a 2-phase rename flow to prevent Windows name collisions.
-   - Flexible **1 or 2 Gateway** modes: shared single gateway, first NIC only, split half, alternating, or per-NIC manual assignment with custom `Metric`.
+2. **Smart Adapter & NIC Teaming Detection**
+   - Automatically displays **Windows Server NIC Teaming** (`Multiplexor`) adapters even when *Show virtual adapters* is unchecked, tagged with a blue **`NIC Team`** badge.
+   - Prioritizes `Up` and high-speed links (`10 Gbps` / `1 Gbps`) with an orange warning for degraded `< 1 Gbps` links.
+   - Refined **`ONBOARD`** detection (no longer falsely flags discrete Intel `82574L` cards) with right-click **Pin to top (Primary IP)**.
+   - Right-click context menu: Pin to top, Blink port, Copy IP/MAC, Switch to DHCP, Enable/Disable adapter.
 
-3. **Conflict Detection & Diagnostics**
-   - Default DNS presets (`8.8.8.8` / `8.8.4.4`) and parallel **ARP (`SendARP`) + Ping** IP conflict detection (catches devices that block ICMP Ping).
-   - **Test Ping** button to verify connectivity to **Gateway & `8.8.8.8`** manually or automatically right after Apply.
-   - Optional toggle to allow **Ping (`ICMPv4`)** in Windows Firewall.
+3. **Batch IP, 3 Gateway Modes, DNS Presets & Export**
+   - Sequential IP generation with quick `.1` / `.254` subnet presets, ascending/descending presets (`.200, .201...` / `.253, .252...`), and 2-phase collision-safe adapter renaming with rotating prefix (`z` → `x` → `c`...).
+   - **3 Gateway modes**: *All share 1 Gateway*, *First adapter gets Gateway 1 & DNS (rest IP + Subnet only)*, and *2 Gateways (assign per adapter in table)*.
+   - **DNS Presets** dropdown: `Google DNS` (default), `Cloudflare`, `Google + CF`, `VNPT`, `Viettel`, `FPT`, `Quad9`, `Custom`.
+   - **Export IP** toolbar menu: copy aligned IP table to **Clipboard** or save a UTF-8 **`.txt` report**.
 
-4. **Server Optimization, Async UI & Safe Rollback**
-   - One-click server/cybercafe optimizations: clear legacy IP/Gateway entries, disable **NetBIOS over TCP/IP**, **File and Printer Sharing**, **QoS Packet Scheduler**, **IPv6**, and NIC power saving.
-   - Non-blocking asynchronous execution (`Task.Run`) with a bottom status bar & `ProgressBar` during Apply, Rollback, and NIC reload.
-   - Automatic pre-Apply configuration backup with timestamped **Rollback** and per-NIC preview.
+4. **Safety Guardrails, Diagnostics & Full Rollback**
+   - **Remote Session Warning**: detects active **RDP, UltraViewer, AnyDesk, RustDesk, TeamViewer, Parsec, Chrome Remote Desktop, Radmin, VNC, Sunshine** sessions and warns before applying IP changes.
+   - Parallel **ARP (`SendARP`) + Ping** IP conflict detection (catches devices blocking ICMP).
+   - Built-in **Test Ping** (Gateway & `8.8.8.8`) and optional **ICMPv4 Firewall** rule toggle.
+   - Automatic pre-Apply JSON backup and timestamped **Rollback** restoring **primary + secondary IPs, prefixes, gateways, DNS, bindings, NetBIOS, and interface Metric**.
 
 ### Build from Source
 1. Open `BatchIP.sln` in **Visual Studio** (`.NET Framework 4.8` Desktop Development workload).
@@ -60,7 +63,7 @@
 3. Output binary: `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Automated Releases (GitHub Actions)
-Pushing a version tag matching `v*` (e.g. `git tag v1.4 && git push origin v1.4`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIP.exe` to GitHub Releases.
+Pushing a version tag matching `v*` (e.g. `git tag v2.2 && git push origin v2.2`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIP.exe` to GitHub Releases.
 
 ---
 
@@ -68,37 +71,41 @@ Pushing a version tag matching `v*` (e.g. `git tag v1.4 && git push origin v1.4`
 
 ## Tiếng Việt
 
-**BatchIP** là công cụ giao diện trực quan (C# WinForms • `.NET Framework 4.8`) giúp cấu hình IP card mạng hàng loạt cho **Server Phòng Net** và máy chủ nhiều cổng mạng trên Windows 10/11, Windows Server 2016/2019/2022.
+**BatchIP** là công cụ giao diện trực quan dạng **1 file `.exe` duy nhất** (C# WinForms • `.NET Framework 4.8`) giúp cấu hình IP, Gateway, DNS và tối ưu card mạng hàng loạt cho **Server, Phòng Net & PC cá nhân** trên Windows 10/11 và Windows Server 2016/2019/2022.
 
 ### Tải nhanh (GitHub Releases)
-- Tải file chạy đơn lẻ **`BatchIP.exe`** mới nhất tại trang [Releases](https://github.com/iloilee/BatchIP/releases/latest) (chỉ 1 file duy nhất, chạy trực tiếp với quyền **Administrator**).
+- Tải file chạy đơn lẻ **`BatchIP.exe`** mới nhất tại trang [Releases](https://github.com/iloilee/BatchIP/releases/latest) (chạy trực tiếp với quyền **Administrator**, không cần cài đặt).
 
-### Tính năng chính
+### Tính năng nổi bật (`v2.2`)
 
-1. **Nhận diện & Quản lý Card mạng thông minh**
-   - Tự động lọc card vật lý, ưu tiên hiển thị card `Up` và tốc độ cao (`1 Gbps` / `10 Gbps`), cảnh báo màu cam khi card `Up` chạy dưới `1 Gbps` (`100 Mbps` / `10 Mbps`), hỗ trợ đổi thứ tự và nháy cổng nhận diện NIC.
-   - Nhận diện card **Onboard** và hiển thị thông báo riêng, kèm nút mở nhanh `ncpa.cpl`.
-   - Chọn **Card Onboard / Card gốc Server (CCU)** để gán IP gốc cố định (preset nhanh `.200`, `.250`, `.254`, đồng bộ theo IP bắt đầu) kèm tiền tố tên riêng (`on200`, `ccu250`...), tự động bỏ qua IP gốc khi đánh số cho các card rời còn lại.
-   - Thu gọn/mở rộng cột **Phần cứng NIC** (bằng nút **Thu gọn NIC** hoặc kéo trực tiếp ở chế độ toàn màn hình) và menu chuột phải thao tác nhanh trên từng dòng card mạng (đặt làm Card gốc, nháy cổng, copy IP/MAC, chuyển DHCP, bật/tắt card).
+1. **Giao diện tối ưu toàn màn hình, Song ngữ `VI | EN` & Preset nhanh**
+   - Tự động mở **full màn hình** với 3 khung cấu hình cân đối và vùng Log CMD tối rộng rãi.
+   - Chuyển nhanh ngôn ngữ **`VI | EN`** ngay trên góc phải Card 3 (mặc định **`VI`**, tự lưu vào `BatchIP_Config.json`).
+   - Nút chọn nhanh **`Server | PC cá nhân`** (Server tối ưu mạng 24/7; PC cá nhân giữ nguyên File Sharing, IPv6, NetBIOS và tên card gốc).
+   - Hệ thống nút tick xanh `#0066cc` sắc nét đồng nhất trên toàn giao diện.
 
-2. **Đặt IP hàng loạt, Đổi tên & Hỗ trợ 2 Gateway**
-   - Đặt IP hàng loạt theo dải (`192.168.1.`, `192.168.254.` hoặc tự nhập) với preset tăng dần (`.200, .201...`) và giảm dần (`.253, .252...`).
-   - Đổi tên card theo IP kèm xoay vòng tiền tố (`z` → `x` → `c`...) và đổi tên 2 pha chống lỗi trùng tên Windows.
-   - Hỗ trợ **1 hoặc 2 Gateway** linh hoạt (chung 1 Gateway, chỉ card đầu, chia nửa, xen kẽ, hoặc chỉnh tay từng card + `Metric`).
+2. **Nhận diện Card mạng & NIC Teaming thông minh**
+   - Tự động hiển thị card **NIC Teaming** (`Multiplexor`) trên Windows Server kể cả khi tắt *Hiện cả card ảo*, gắn nhãn **`NIC Team`** màu xanh dương.
+   - Ưu tiên card `Up` và tốc độ cao (`10 Gbps` / `1 Gbps`), cảnh báo màu cam khi card `Up` rớt xuống `< 1 Gbps` (`100 Mbps` / `10 Mbps`).
+   - Tinh chỉnh nhận diện **`ONBOARD`** chính xác hơn (không tô vàng nhầm card rời Intel `82574L`), hỗ trợ chuột phải **Đưa lên đầu bảng (Nhận IP gốc)**.
+   - Menu chuột phải tiện lợi: Đưa lên đầu, Nháy cổng mạng, Copy IP/MAC, Chuyển về DHCP, Bật/Tắt card.
 
-3. **Kiểm tra trùng IP & Chẩn đoán mạng**
-   - Cấu hình DNS mặc định `8.8.8.8` / `8.8.4.4`, kiểm tra trùng IP song song bằng **ARP (`SendARP`) + Ping** (phát hiện cả thiết bị chặn Ping).
-   - Nút **Test Ping mạng** kiểm tra thông **Gateway & `8.8.8.8`** (chủ động hoặc tự động ngay sau khi Apply) và tùy chọn **Mở Ping (`ICMPv4`) trên Windows Firewall**.
+3. **Đặt IP hàng loạt, 3 chế độ Gateway, DNS Preset & Xuất báo cáo**
+   - Đặt nhanh dải `.1` / `.254`, preset tăng/giảm (`.200, .201...` / `.253, .252...`), đổi tên card 2 pha chống trùng tên kèm xoay vòng tiền tố (`z` → `x` → `c`...).
+   - **3 chế độ Gateway gọn chuẩn**: *Tất cả dùng chung 1 Gateway*, *Chỉ card đầu có Gateway 1 & DNS (còn lại chỉ IP + Subnet)*, và *2 Gateway (tự chỉnh từng card trên bảng)*.
+   - Chọn nhanh **DNS Preset**: `Google DNS` (mặc định), `Cloudflare`, `Google + CF`, `VNPT`, `Viettel`, `FPT`, `Quad9`, `Tùy chỉnh`.
+   - Nút **`Xuất bảng IP`**: **Copy Clipboard** hoặc **Lưu file báo cáo `.txt`** bàn giao nhanh cho chủ phòng net / khách hàng.
 
-4. **Tối ưu Server, Giao diện mượt & Rollback an toàn**
-   - Tùy chọn tối ưu server phòng net: xóa IP/Gateway cũ, tắt **NetBIOS over TCP/IP**, tắt **File and Printer Sharing**, tắt **QoS Packet Scheduler**, tắt **IPv6**, tắt tiết kiệm điện NIC.
-   - Thực thi bất đồng bộ (`Task.Run`) kèm thanh trạng thái & tiến trình (`ProgressBar`) ở đáy cửa sổ, giữ giao diện mượt mà không bị đơ khi Apply/Rollback/Tải lại NIC.
-   - Tự động sao lưu cấu hình trước khi Apply và hỗ trợ **Rollback** từ danh sách mốc sao lưu theo thời gian (kèm xem trước chi tiết từng card).
+4. **Cảnh báo Remote an toàn, Chẩn đoán & Rollback đầy đủ**
+   - **Cảnh báo điều khiển từ xa**: tự phát hiện **RDP, UltraViewer, AnyDesk, RustDesk, TeamViewer, Parsec, Chrome Remote Desktop, Radmin, VNC, Sunshine** và hiện cảnh báo rõ ràng trước khi bấm `ÁP DỤNG`.
+   - Kiểm tra trùng IP song song bằng **ARP (`SendARP`) + Ping** (phát hiện cả thiết bị chặn Ping).
+   - Nút **Test Ping mạng** (`Gateway` & `8.8.8.8`) và tùy chọn **Mở Ping (`ICMPv4`) Windows Firewall**.
+   - Tự động sao lưu trước khi Apply và **Rollback** theo mốc thời gian, khôi phục đủ **IP chính + IP phụ, Prefix, Gateway, DNS, Bindings, NetBIOS và Metric**.
 
-### Yêu cầu & Build từ mã nguồn
-- **Visual Studio** (hỗ trợ `.NET Framework 4.8` Desktop Development).
+### Build từ mã nguồn
+- **Visual Studio** (`.NET Framework 4.8` Desktop Development).
 - Mở `BatchIP.sln` → chọn cấu hình **`Release`** (`Any CPU`) → **Build Solution (`Ctrl + Shift + B`)**.
-- File chạy đơn lẻ đầu ra nằm tại `BatchIP\bin\Release\BatchIP.exe`.
+- File đầu ra: `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Phát hành bản mới tự động (GitHub Actions)
-Mỗi khi tạo và push tag dạng `v*` (ví dụ `git tag v1.4 && git push origin v1.4`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIP.exe` lên GitHub Releases.
+Mỗi khi push tag dạng `v*` (ví dụ `git tag v2.2 && git push origin v2.2`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIP.exe` lên GitHub Releases.

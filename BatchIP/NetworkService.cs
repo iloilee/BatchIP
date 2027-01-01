@@ -27,8 +27,12 @@ namespace BatchIP
             @"VMware|VirtualBox|Hyper-V|vEthernet|Loopback|Teredo|Bluetooth|TAP-|TUN|WireGuard|ZeroTier|Radmin|Hamachi|ISATAP|6to4|WAN Miniport|Microsoft Kernel|Virtual Adapter|Npcap",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        private static readonly Regex TeamAdapterPattern = new Regex(
+            @"Microsoft Network Adapter Multiplexor|NIC Team|Teaming|Intel.*Team|Broadcom.*Team|BACS",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         private static readonly Regex OnboardChipPattern = new Regex(
-            @"I219|I211|I217|I218|I225|I226|82579|82574|Realtek PCIe GbE|Realtek Gaming|RTL8111|RTL8168|RTL8125|Killer E|Onboard|LOM",
+            @"I219|I211|I217|I218|I225|I226|82579|Realtek PCIe GbE|Realtek Gaming|RTL8111|RTL8168|RTL8125|Killer E|Onboard|LOM",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex PowerKeywordPattern = new Regex(
@@ -59,6 +63,7 @@ namespace BatchIP
                 if (loaded.Dns2 == null) loaded.Dns2 = def.Dns2;
                 if (loaded.OnboardRootOctet < 1 || loaded.OnboardRootOctet > 254) loaded.OnboardRootOctet = def.OnboardRootOctet;
                 if (loaded.OnboardRootPrefix == null) loaded.OnboardRootPrefix = def.OnboardRootPrefix;
+                loaded.Language = string.Equals(loaded.Language, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "vi";
                 return loaded;
             }
             catch
@@ -84,6 +89,7 @@ namespace BatchIP
 
             var scope = new ManagementScope(CimScopePath);
             scope.Connect();
+            var metricMap = LoadInterfaceMetricMap(scope);
 
             using (var searcher = new ManagementObjectSearcher(scope, new ObjectQuery(
                 "SELECT Name, InterfaceIndex, InterfaceGuid, InterfaceDescription, Speed, PermanentAddress, InterfaceOperationalStatus, MediaConnectState, Virtual FROM MSFT_NetAdapter")))
@@ -95,7 +101,8 @@ namespace BatchIP
                         string name = GetStr(obj, "Name");
                         string desc = GetStr(obj, "InterfaceDescription");
                         bool isVirtProp = GetBool(obj, "Virtual");
-                        bool isVirt = isVirtProp || VirtualPattern.IsMatch(desc) || VirtualPattern.IsMatch(name);
+                        bool isTeam = TeamAdapterPattern.IsMatch(desc) || TeamAdapterPattern.IsMatch(name);
+                        bool isVirt = !isTeam && (isVirtProp || VirtualPattern.IsMatch(desc) || VirtualPattern.IsMatch(name));
                         if (!includeVirtual && isVirt) continue;
 
                         int ifIndex = GetInt(obj, "InterfaceIndex", 0);
@@ -111,9 +118,10 @@ namespace BatchIP
                         int busNum = hwBusMap.TryGetValue(name, out int b) ? b : 999;
                         string pnpId = pnpMap.TryGetValue(ifIndex, out string pnp) ? pnp : "";
 
-                        bool isOnboard = DetectIsOnboard(desc, busNum, pnpId);
+                        bool isOnboard = !isTeam && DetectIsOnboard(desc, busNum, pnpId);
 
                         var currentIPs = new List<string>();
+                        var currentPrefixes = new List<int>();
                         var currentIPTexts = new List<string>();
                         int currentPrefix = 24;
                         var currentGWs = new List<string>();
@@ -122,6 +130,7 @@ namespace BatchIP
                         if (nicInfoMap.TryGetValue(ifIndex, out NicIpSnapshot snap))
                         {
                             currentIPs.AddRange(snap.IPs);
+                            currentPrefixes.AddRange(snap.IpPrefixes);
                             currentIPTexts.AddRange(snap.IPTexts);
                             currentPrefix = snap.FirstPrefix;
                             currentGWs.AddRange(snap.Gateways);
@@ -132,7 +141,15 @@ namespace BatchIP
                         else
                         {
                             // Fallback đọc qua CIM MSFT_NetIPAddress / Route / DNS khi card Disconnected
-                            QueryDisconnectedIpState(scope, ifIndex, currentIPs, currentIPTexts, ref currentPrefix, currentGWs, currentDNS);
+                            QueryDisconnectedIpState(scope, ifIndex, currentIPs, currentPrefixes, currentIPTexts, ref currentPrefix, currentGWs, currentDNS);
+                        }
+
+                        bool autoMetric = true;
+                        int ifMetric = 0;
+                        if (metricMap.TryGetValue(ifIndex, out var mInfo))
+                        {
+                            autoMetric = mInfo.AutoMetric;
+                            ifMetric = mInfo.Metric;
                         }
 
                         int nbOpt = GetNetbiosSetting(ifIndex, guid);
@@ -152,12 +169,17 @@ namespace BatchIP
                             LinkSpeedText = FormatLinkSpeed(speed),
                             MacAddress = mac,
                             IsOnboard = isOnboard,
+                            IsTeam = isTeam,
                             IsVirtual = isVirt,
                             CurrentIPs = currentIPs,
+                            CurrentPrefixes = currentPrefixes,
                             CurrentPrefix = currentPrefix,
-                            CurrentIPText = currentIPTexts.Count > 0 ? string.Join(", ", currentIPTexts) : "DHCP / Chưa đặt",
+                            CurrentIPText = currentIPTexts.Count > 0 ? string.Join(", ", currentIPTexts) : L.T("DHCP / Chưa đặt", "DHCP / Unset"),
                             CurrentGWs = currentGWs,
                             CurrentDNS = currentDNS,
+                            AutomaticMetric = autoMetric,
+                            InterfaceMetric = ifMetric,
+                            Metric = autoMetric || ifMetric <= 0 ? L.T("Tự động", "Auto") : ifMetric.ToString(CultureInfo.InvariantCulture),
                             NetbiosOption = nbOpt,
                             IPv6Enabled = ipv6On,
                             FileShareEnabled = fileShareOn,
@@ -188,9 +210,12 @@ namespace BatchIP
                 MacAddress = it.MacAddress,
                 OriginalName = it.Name,
                 IPs = new List<string>(it.CurrentIPs),
+                IpPrefixes = new List<int>(it.CurrentPrefixes),
                 PrefixLength = it.CurrentPrefix > 0 ? it.CurrentPrefix : 24,
                 Gateways = new List<string>(it.CurrentGWs),
                 DNS = new List<string>(it.CurrentDNS),
+                AutomaticMetric = it.AutomaticMetric,
+                InterfaceMetric = it.InterfaceMetric,
                 NetbiosOption = it.NetbiosOption,
                 IPv6Enabled = it.IPv6Enabled,
                 FileShareEnabled = it.FileShareEnabled,
@@ -634,14 +659,33 @@ namespace BatchIP
                 if (ipList.Count > 0)
                 {
                     SetDhcpMode(scope, idx, false);
-                    byte pLen = (byte)(b.PrefixLength >= 1 && b.PrefixLength <= 32 ? b.PrefixLength : 24);
+                    int primaryPrefRaw = (b.IpPrefixes != null && b.IpPrefixes.Count > 0) ? b.IpPrefixes[0] : b.PrefixLength;
+                    byte pLen = (byte)(primaryPrefRaw >= 1 && primaryPrefRaw <= 32 ? primaryPrefRaw : 24);
                     string gw = gwList.Count > 0 ? gwList[0] : null;
                     CreateNewIPv4Address(scope, idx, curr, ipList[0], pLen, gw);
+
+                    for (int i = 1; i < ipList.Count; i++)
+                    {
+                        int secPrefRaw = (b.IpPrefixes != null && b.IpPrefixes.Count > i) ? b.IpPrefixes[i] : pLen;
+                        byte secPref = (byte)(secPrefRaw >= 1 && secPrefRaw <= 32 ? secPrefRaw : pLen);
+                        try
+                        {
+                            CreateNewIPv4Address(scope, idx, curr, ipList[i], secPref, null);
+                            log("  -> Đã khôi phục IP phụ: " + ipList[i] + "/" + secPref, "INFO");
+                        }
+                        catch (Exception exSec)
+                        {
+                            log("  -> Không khôi phục được IP phụ " + ipList[i] + ": " + exSec.Message, "WARN");
+                        }
+                    }
                 }
                 else
                 {
                     SetDhcpMode(scope, idx, true);
                 }
+
+                if (b.AutomaticMetric.HasValue)
+                    SetInterfaceMetric(scope, idx, b.AutomaticMetric.Value, (uint)Math.Max(0, b.InterfaceMetric));
 
                 SetDnsServers(scope, idx, curr, dnsList);
                 SetNetbiosDisabled(idx, b.InterfaceGuid, b.NetbiosOption == 2);
@@ -702,6 +746,92 @@ namespace BatchIP
             {
                 log?.Invoke("Không thể mở Ping trên Windows Firewall: " + ex.Message, "WARN");
             }
+        }
+
+        public List<string> DetectActiveRemoteTools()
+        {
+            var detected = new List<string>();
+            try
+            {
+                if (System.Windows.Forms.SystemInformation.TerminalServerSession)
+                    detected.Add("Windows Remote Desktop (RDP)");
+            }
+            catch { }
+
+            int currentSessionId = -1;
+            try { currentSessionId = Process.GetCurrentProcess().SessionId; } catch { }
+
+            var anyDeskSessionCount = 0;
+            var hasAnyDeskWindow = false;
+
+            Process[] procs = null;
+            try { procs = Process.GetProcesses(); } catch { }
+            if (procs != null)
+            {
+                foreach (var p in procs)
+                {
+                    using (p)
+                    {
+                        try
+                        {
+                            string pn = p.ProcessName;
+                            if (string.IsNullOrEmpty(pn)) continue;
+                            bool sameSession = currentSessionId >= 0 && p.SessionId == currentSessionId;
+                            bool hasWindow = p.MainWindowHandle != IntPtr.Zero;
+
+                            if (pn.Equals("UltraViewer_Desktop", StringComparison.OrdinalIgnoreCase))
+                            {
+                                AddUnique(detected, "UltraViewer");
+                            }
+                            else if (pn.Equals("AnyDesk", StringComparison.OrdinalIgnoreCase) && sameSession)
+                            {
+                                anyDeskSessionCount++;
+                                if (hasWindow) hasAnyDeskWindow = true;
+                            }
+                            else if (pn.Equals("rustdesk", StringComparison.OrdinalIgnoreCase) && sameSession && hasWindow)
+                            {
+                                AddUnique(detected, "RustDesk");
+                            }
+                            else if (pn.Equals("TeamViewer", StringComparison.OrdinalIgnoreCase) && hasWindow)
+                            {
+                                AddUnique(detected, "TeamViewer");
+                            }
+                            else if (pn.Equals("parsecd", StringComparison.OrdinalIgnoreCase) && sameSession)
+                            {
+                                AddUnique(detected, "Parsec");
+                            }
+                            else if (pn.Equals("remoting_host", StringComparison.OrdinalIgnoreCase))
+                            {
+                                AddUnique(detected, "Chrome Remote Desktop");
+                            }
+                            else if (pn.Equals("rserver3", StringComparison.OrdinalIgnoreCase) || pn.Equals("Radmin", StringComparison.OrdinalIgnoreCase))
+                            {
+                                AddUnique(detected, "Radmin");
+                            }
+                            else if (pn.Equals("winvnc", StringComparison.OrdinalIgnoreCase) || pn.Equals("tvnserver", StringComparison.OrdinalIgnoreCase))
+                            {
+                                AddUnique(detected, "VNC");
+                            }
+                            else if (pn.Equals("sunshine", StringComparison.OrdinalIgnoreCase))
+                            {
+                                AddUnique(detected, "Sunshine");
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+
+            if (hasAnyDeskWindow || anyDeskSessionCount >= 2)
+                AddUnique(detected, "AnyDesk");
+
+            return detected;
+        }
+
+        private static void AddUnique(List<string> list, string item)
+        {
+            if (!list.Any(x => string.Equals(x, item, StringComparison.OrdinalIgnoreCase)))
+                list.Add(item);
         }
 
         public static bool IsValidIPv4(string ip)
@@ -803,11 +933,37 @@ namespace BatchIP
         private sealed class NicIpSnapshot
         {
             public List<string> IPs { get; } = new List<string>();
+            public List<int> IpPrefixes { get; } = new List<int>();
             public List<string> IPTexts { get; } = new List<string>();
             public int FirstPrefix { get; set; } = 24;
             public List<string> Gateways { get; } = new List<string>();
             public List<string> DnsServers { get; } = new List<string>();
             public string Mac { get; set; } = "";
+        }
+
+        private Dictionary<int, (bool AutoMetric, int Metric)> LoadInterfaceMetricMap(ManagementScope scope)
+        {
+            var map = new Dictionary<int, (bool AutoMetric, int Metric)>();
+            try
+            {
+                using (var s = new ManagementObjectSearcher(scope, new ObjectQuery(
+                    "SELECT InterfaceIndex, AutomaticMetric, InterfaceMetric FROM MSFT_NetIPInterface WHERE AddressFamily=2")))
+                {
+                    foreach (ManagementObject o in s.Get())
+                    {
+                        using (o)
+                        {
+                            int idx = GetInt(o, "InterfaceIndex", -1);
+                            if (idx <= 0) continue;
+                            bool autoM = GetUInt(o, "AutomaticMetric", 1) == 1;
+                            int mVal = GetInt(o, "InterfaceMetric", 0);
+                            map[idx] = (autoM, mVal);
+                        }
+                    }
+                }
+            }
+            catch { }
+            return map;
         }
 
         private Dictionary<int, NicIpSnapshot> LoadManagedIpMap()
@@ -834,6 +990,7 @@ namespace BatchIP
                         int prefix = ua.PrefixLength > 0 ? ua.PrefixLength : MaskToPrefixLength(ua.IPv4Mask);
                         if (snap.IPs.Count == 0) snap.FirstPrefix = prefix;
                         snap.IPs.Add(ipStr);
+                        snap.IpPrefixes.Add(prefix);
                         snap.IPTexts.Add(ipStr + "/" + prefix);
                     }
 
@@ -866,6 +1023,7 @@ namespace BatchIP
             ManagementScope scope,
             int ifIndex,
             List<string> ips,
+            List<int> ipPrefixes,
             List<string> ipTexts,
             ref int firstPrefix,
             List<string> gws,
@@ -885,6 +1043,7 @@ namespace BatchIP
                             int p = GetInt(o, "PrefixLength", 24);
                             if (ips.Count == 0) firstPrefix = p;
                             ips.Add(ip);
+                            ipPrefixes.Add(p);
                             ipTexts.Add(ip + "/" + p);
                         }
                     }
