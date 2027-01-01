@@ -169,7 +169,7 @@ namespace BatchIP
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(30)));
             pnlSubRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, D(40)));
             _txtSubnetBase = new TextBox { Text = _savedCfg.SubnetBase, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
-            _cmbSubnetMask = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
+            _cmbSubnetMask = new ModernComboBox(_dpiScale) { Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
             _cmbSubnetMask.Items.AddRange(new object[] { "255.255.255.0 (/24)", "255.255.0.0 (/16)", "255.255.255.128 (/25)", "255.255.255.192 (/26)" });
             _cmbSubnetMask.SelectedItem = _savedCfg.SubnetMask;
             if (_cmbSubnetMask.SelectedIndex < 0) _cmbSubnetMask.SelectedIndex = 0;
@@ -279,7 +279,7 @@ namespace BatchIP
             // Row 0: Chế độ Gateway (3 chế độ gọn chuẩn)
             _lblMode = MakeCellLabel("Chế độ:", regularFont);
             tlpNet.Controls.Add(_lblMode, 0, 0);
-            _cmbGwMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
+            _cmbGwMode = new ModernComboBox(_dpiScale) { Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0) };
             _cmbGwMode.Items.AddRange(new object[]
             {
                 "Tất cả dùng chung 1 Gateway",
@@ -330,7 +330,7 @@ namespace BatchIP
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36F));
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
             pnlDnsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
-            _cmbDnsPreset = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
+            _cmbDnsPreset = new ModernComboBox(_dpiScale) { Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, D(4), 0) };
             foreach (var p in DnsPresets) _cmbDnsPreset.Items.Add(p.Name);
             _txtDns1 = new TextBox { Text = _savedCfg.Dns1, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, D(2), 0) };
             _txtDns2 = new TextBox { Text = _savedCfg.Dns2, Font = regularFont, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(D(2), 0, 0, 0) };
@@ -599,7 +599,14 @@ namespace BatchIP
             colPrefix.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             _dgv.Columns.Add(colPrefix);
 
-            var colGwRole = new DataGridViewComboBoxColumn { Name = "colGwRole", HeaderText = "Chọn Gateway", Width = D(96) };
+            var colGwRole = new DataGridViewComboBoxColumn
+            {
+                Name = "colGwRole",
+                HeaderText = "Chọn Gateway",
+                Width = D(96),
+                DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing,
+                FlatStyle = FlatStyle.Flat
+            };
             colGwRole.Items.AddRange("Gateway 1", "Gateway 2", "Không");
             _dgv.Columns.Add(colGwRole);
 
@@ -792,6 +799,50 @@ namespace BatchIP
                     DrawBlueCheckBox(e.Graphics, new Rectangle(x, y, boxSize, boxSize), isChecked, false, _dgv.Enabled);
                     e.Handled = true;
                 }
+                else if (paintCol == "colGwRole" && e.RowIndex >= 0)
+                {
+                    e.Paint(e.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border);
+                    int padX = D(4);
+                    int padY = D(3);
+                    var pillRect = new Rectangle(
+                        e.CellBounds.X + padX,
+                        e.CellBounds.Y + padY,
+                        Math.Max(10, e.CellBounds.Width - padX * 2 - 1),
+                        Math.Max(10, e.CellBounds.Height - padY * 2 - 1));
+                    var oldSmooth = e.Graphics.SmoothingMode;
+                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    try
+                    {
+                        using (var path = CreateRoundedRect(pillRect, 3f))
+                        {
+                            using (var br = new SolidBrush(Color.White))
+                                e.Graphics.FillPath(br, path);
+                            using (var pen = new Pen(Color.FromArgb(184, 194, 206), 1f))
+                                e.Graphics.DrawPath(pen, path);
+                        }
+                        int chevArea = D(16);
+                        var textRect = new Rectangle(pillRect.X + D(5), pillRect.Y, Math.Max(0, pillRect.Width - chevArea - D(4)), pillRect.Height);
+                        string val = Convert.ToString(e.FormattedValue) ?? "";
+                        TextRenderer.DrawText(e.Graphics, val, _dgv.Font, textRect, Color.FromArgb(18, 28, 42),
+                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+                        float cx = pillRect.Right - D(9);
+                        float cy = pillRect.Y + pillRect.Height / 2f;
+                        using (var pen = new Pen(Color.FromArgb(71, 85, 105), 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                        {
+                            e.Graphics.DrawLines(pen, new[]
+                            {
+                                new PointF(cx - D(3), cy - 1.5f),
+                                new PointF(cx, cy + 1.8f),
+                                new PointF(cx + D(3), cy - 1.5f)
+                            });
+                        }
+                    }
+                    finally
+                    {
+                        e.Graphics.SmoothingMode = oldSmooth;
+                    }
+                    e.Handled = true;
+                }
                 else if (paintCol == "colCurrGw" && e.RowIndex >= -1)
                 {
                     e.Paint(e.ClipBounds, DataGridViewPaintParts.All);
@@ -839,8 +890,8 @@ namespace BatchIP
                 _txtNamePrefix.Text = GetNextPrefixSuggestion(_savedCfg.LastPrefix, _adapters.Select(a => a.Name).ToArray());
                 RecalculatePreview();
                 WriteLog(L.T(
-                    "BatchIP v2.3 (C# Native) sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'",
-                    "BatchIP v2.3 (C# Native) ready. Next prefix: '" + _txtNamePrefix.Text + "'"), "INFO");
+                    "BatchIP v2.4 sẵn sàng. Tiền tố lần này: '" + _txtNamePrefix.Text + "'",
+                    "BatchIP v2.4 ready. Next prefix: '" + _txtNamePrefix.Text + "'"), "INFO");
 
                 var remoteTools = _net.DetectActiveRemoteTools();
                 if (remoteTools.Count > 0)
@@ -888,15 +939,20 @@ namespace BatchIP
 
         private async Task ReloadAdaptersCoreAsync()
         {
-            ReportProgress("Đang quét danh sách card mạng...", 0, 0);
+            ReportProgress(L.T("Đang quét danh sách card mạng...", "Scanning network adapters..."), 0, 0);
+            var sw = Stopwatch.StartNew();
             bool includeVirtual = _chkShowVirtual.Checked;
             var loaded = await Task.Run(() => _net.LoadAdapters(includeVirtual));
+            sw.Stop();
             _pinnedRootInterfaceIndex = -1;
             _adapters.Clear();
             _adapters.AddRange(loaded);
             RecalculatePreview();
             var onboard = _adapters.Where(a => a.IsOnboard).ToList();
-            WriteLog("Đã tải " + _adapters.Count + " card mạng.", "INFO");
+            string elapsed = sw.Elapsed.TotalSeconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            WriteLog(L.T(
+                "Đã tải " + _adapters.Count + " card mạng trong " + elapsed + "s.",
+                "Loaded " + _adapters.Count + " adapters in " + elapsed + "s."), "INFO");
             foreach (var ob in onboard)
                 WriteLog("Phát hiện Card Onboard: " + ob.Name + " [" + ob.Description + "] (IP: " + ob.CurrentIPText + " | MAC: " + ob.MacAddress + ") — Đã tô vàng & ưu tiên IP gốc", "ONBOARD");
             if (onboard.Count == 0)
@@ -941,8 +997,8 @@ namespace BatchIP
             }
 
             this.Text = L.T(
-                "BatchIP v2.3 - Cấu Hình IP, Gateway, DNS & Tối Ưu Card Mạng",
-                "BatchIP v2.3 - Bulk IP, Gateway, DNS & Network Adapter Optimizer");
+                "BatchIP v2.4 - Cấu Hình IP, Gateway, DNS & Tối Ưu Card Mạng",
+                "BatchIP v2.4 - Bulk IP, Gateway, DNS & Network Adapter Optimizer");
 
             if (_gbIp != null) _gbIp.Text = L.T("1. Dải IP && Sinh số thứ tự", "1. IP Range && Sequencing");
             if (_gbNet != null) _gbNet.Text = L.T("2. Gateway && DNS", "2. Gateway && DNS");
@@ -1080,7 +1136,7 @@ namespace BatchIP
                 _toolTip.SetToolTip(_btnExportIp, L.T("Copy bảng IP vào Clipboard hoặc lưu báo cáo .txt", "Copy IP table to Clipboard or save .txt report"));
             }
 
-            if (_dgv != null && _dgv.Columns.Count > 0)
+            if (_dgv != null && _dgv.Columns.Count > 0 && _adapters.Count > 0)
             {
                 RecalculatePreview();
             }
@@ -1114,7 +1170,7 @@ namespace BatchIP
             SyncGridEditsToItems();
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("==========================================================================");
-            sb.AppendLine("BatchIP v2.3 — " + L.T("BÁO CÁO CẤU HÌNH IP CARD MẠNG", "NETWORK ADAPTER IP REPORT"));
+            sb.AppendLine("BatchIP v2.4 — " + L.T("BÁO CÁO CẤU HÌNH IP CARD MẠNG", "NETWORK ADAPTER IP REPORT"));
             sb.AppendLine(L.T("Máy tính: ", "Hostname: ") + Environment.MachineName + "   |   " + L.T("Thời gian: ", "Timestamp: ") + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
             sb.AppendLine("==========================================================================");
             sb.AppendLine();
@@ -2538,6 +2594,101 @@ namespace BatchIP
                 var textRect = new Rectangle(boxRect.Right + gap, 0, Math.Max(0, Width - boxRect.Right - gap), Height);
                 Color fg = Enabled ? ForeColor : Color.FromArgb(148, 163, 184);
                 TextRenderer.DrawText(e.Graphics, Text ?? "", Font, textRect, fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            }
+        }
+
+        private sealed class ModernComboBox : ComboBox
+        {
+            private const int WM_PAINT = 0x000F;
+            private readonly float _dpi;
+            private bool _hovered;
+
+            public ModernComboBox(float dpiScale)
+            {
+                _dpi = dpiScale;
+                DropDownStyle = ComboBoxStyle.DropDownList;
+                FlatStyle = FlatStyle.Flat;
+                DrawMode = DrawMode.OwnerDrawFixed;
+                ItemHeight = Math.Max(18, (int)Math.Round(18 * dpiScale));
+                Cursor = Cursors.Hand;
+            }
+
+            protected override void OnMouseEnter(EventArgs e) { _hovered = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { _hovered = false; Invalidate(); base.OnMouseLeave(e); }
+            protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+            protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+            protected override void OnDropDown(EventArgs e) { Invalidate(); base.OnDropDown(e); }
+            protected override void OnDropDownClosed(EventArgs e) { Invalidate(); base.OnDropDownClosed(e); }
+            protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+            protected override void OnSelectedIndexChanged(EventArgs e) { Invalidate(); base.OnSelectedIndexChanged(e); }
+
+            protected override void OnDrawItem(DrawItemEventArgs e)
+            {
+                if (e.Index < 0) return;
+                bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+                Color bg = selected ? Color.FromArgb(224, 238, 255) : Color.White;
+                Color fg = selected ? Color.FromArgb(12, 42, 92) : Color.FromArgb(18, 28, 42);
+                using (var br = new SolidBrush(bg))
+                    e.Graphics.FillRectangle(br, e.Bounds);
+                string text = GetItemText(Items[e.Index]);
+                var textRect = new Rectangle(e.Bounds.X + 6, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 10), e.Bounds.Height);
+                TextRenderer.DrawText(e.Graphics, text, Font, textRect, fg,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if (m.Msg != WM_PAINT || Width <= 0 || Height <= 0 || !IsHandleCreated) return;
+                try
+                {
+                    using (var g = Graphics.FromHwnd(Handle))
+                    {
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        Color bg = !Enabled
+                            ? Color.FromArgb(241, 245, 249)
+                            : (_hovered ? Color.FromArgb(248, 251, 255) : Color.White);
+                        Color border = !Enabled
+                            ? Color.FromArgb(212, 220, 230)
+                            : ((_hovered || Focused || DroppedDown) ? Color.FromArgb(0, 102, 204) : Color.FromArgb(184, 194, 206));
+
+                        using (var outerBr = new SolidBrush(Parent != null ? Parent.BackColor : Color.White))
+                            g.FillRectangle(outerBr, new Rectangle(0, 0, Width, Height));
+
+                        var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+                        using (var path = CreateRoundedRect(rect, 3f))
+                        {
+                            using (var br = new SolidBrush(bg))
+                                g.FillPath(br, path);
+                            using (var pen = new Pen(border, 1f))
+                                g.DrawPath(pen, path);
+                        }
+
+                        int arrowW = (int)Math.Round(20 * _dpi);
+                        var textRect = new Rectangle(6, 0, Math.Max(0, Width - arrowW - 8), Height);
+                        string text = SelectedIndex >= 0 ? GetItemText(Items[SelectedIndex]) : Text;
+                        Color fg = Enabled ? Color.FromArgb(18, 28, 42) : Color.FromArgb(148, 163, 184);
+                        TextRenderer.DrawText(g, text ?? "", Font, textRect, fg,
+                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+
+                        float cx = Width - (arrowW / 2f) - 1f;
+                        float cy = Height / 2f;
+                        float hs = 3.2f * _dpi;
+                        Color chevClr = !Enabled
+                            ? Color.FromArgb(148, 163, 184)
+                            : ((_hovered || DroppedDown) ? Color.FromArgb(0, 102, 204) : Color.FromArgb(71, 85, 105));
+                        using (var pen = new Pen(chevClr, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                        {
+                            g.DrawLines(pen, new[]
+                            {
+                                new PointF(cx - hs, cy - hs * 0.45f),
+                                new PointF(cx, cy + hs * 0.55f),
+                                new PointF(cx + hs, cy - hs * 0.45f)
+                            });
+                        }
+                    }
+                }
+                catch { }
             }
         }
 
