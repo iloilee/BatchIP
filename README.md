@@ -31,7 +31,7 @@
 - Download the standalone **`BatchIP.exe`** from [GitHub Releases (Latest)](https://github.com/iloilee/BatchIP/releases/latest).
 - No installation required — run directly **as Administrator**.
 
-### Key Features (`v2.4`)
+### Key Features (`v2.5`)
 
 1. **Modern Maximized UI, Bilingual (`VI | EN`) & Fast Parallel Scan**
    - Opens **maximized** with a compact 3-card top layout, expanded live CMD log, and **parallel adapter scanning** with Registry-first NetBIOS lookup.
@@ -63,7 +63,7 @@
 3. Output binary: `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Automated Releases (GitHub Actions)
-Pushing a version tag matching `v*` (e.g. `git tag v2.4 && git push origin v2.4`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIP.exe` to GitHub Releases.
+Pushing a version tag matching `v*` (e.g. `git tag v2.5 && git push origin v2.5`) triggers `.github/workflows/release.yml` on `windows-latest` to build the `Release` binary and attach `BatchIP.exe` to GitHub Releases.
 
 ---
 
@@ -76,7 +76,7 @@ Pushing a version tag matching `v*` (e.g. `git tag v2.4 && git push origin v2.4`
 ### Tải nhanh (GitHub Releases)
 - Tải file chạy đơn lẻ **`BatchIP.exe`** mới nhất tại trang [Releases](https://github.com/iloilee/BatchIP/releases/latest) (chạy trực tiếp với quyền **Administrator**, không cần cài đặt).
 
-### Tính năng nổi bật (`v2.4`)
+### Tính năng nổi bật (`v2.5`)
 
 1. **Giao diện hiện đại toàn màn hình, Quét nhanh song song & Bảng 15 cột**
    - Tự động mở **full màn hình** với 3 khung cấu hình cân đối, vùng Log CMD tối rộng rãi và **quét card song song** (đọc NetBIOS trực tiếp từ Registry giúp mở app nhanh vượt trội).
@@ -108,4 +108,4 @@ Pushing a version tag matching `v*` (e.g. `git tag v2.4 && git push origin v2.4`
 - File đầu ra: `BatchIP\bin\Release\BatchIP.exe`.
 
 ### Phát hành bản mới tự động (GitHub Actions)
-Mỗi khi push tag dạng `v*` (ví dụ `git tag v2.4 && git push origin v2.4`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIP.exe` lên GitHub Releases.
+Mỗi khi push tag dạng `v*` (ví dụ `git tag v2.5 && git push origin v2.5`), workflow `.github/workflows/release.yml` sẽ tự động build bản `Release` trên `windows-latest` và đính kèm `BatchIP.exe` lên GitHub Releases.

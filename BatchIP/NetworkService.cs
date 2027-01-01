@@ -336,7 +336,7 @@ namespace BatchIP
 
                 if (localIps.Contains(ip))
                 {
-                    log("IP " + ip + " đang nằm trên chính máy này -> Bỏ qua cảnh báo trùng.", "INFO");
+                    log?.Invoke("IP " + ip + " đang nằm trên chính máy này -> Bỏ qua cảnh báo trùng.", "INFO");
                     int cur = Interlocked.Increment(ref done);
                     progress?.Invoke(cur, total, "Đã kiểm tra (" + cur + "/" + total + ")");
                     return;
@@ -367,11 +367,11 @@ namespace BatchIP
 
                     lock (conflictLock)
                         conflicts.Add(ip + " (dự định cho " + it.Name + ") ĐÃ CÓ THIẾT BỊ DÙNG [" + reason + "]");
-                    log("TRÙNG IP: " + ip + " đang được sử dụng (" + reason + ")!", "WARN");
+                    log?.Invoke("TRÙNG IP: " + ip + " đang được sử dụng (" + reason + ")!", "WARN");
                 }
                 else
                 {
-                    log("IP " + ip + " trống (ARP & Ping OK).", "INFO");
+                    log?.Invoke("IP " + ip + " trống (ARP & Ping OK).", "INFO");
                 }
 
                 int finished = Interlocked.Increment(ref done);
@@ -1251,6 +1251,10 @@ namespace BatchIP
 
         private void SetInterfaceMetric(ManagementScope scope, int ifIndex, bool automatic, uint metric)
         {
+            string metricArg = (automatic || metric == 0) ? "auto" : metric.ToString(CultureInfo.InvariantCulture);
+            if (TryRunNetsh("interface ipv4 set interface " + ifIndex + " metric=" + metricArg))
+                return;
+
             try
             {
                 using (var s = new ManagementObjectSearcher(scope, new ObjectQuery(
