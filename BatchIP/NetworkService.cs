@@ -82,14 +82,21 @@ namespace BatchIP
         {
             var list = new List<AdapterItem>();
 
-            var hwBusMap = LoadHardwareBusMap();
-            var pnpMap = LoadPnpDeviceMap();
-            var bindingMap = LoadBindingsMap();
-            var nicInfoMap = LoadManagedIpMap();
+            var hwBusTask = Task.Run(() => LoadHardwareBusMap());
+            var pnpTask = Task.Run(() => LoadPnpDeviceMap());
+            var bindingTask = Task.Run(() => LoadBindingsMap());
+            var nicInfoTask = Task.Run(() => LoadManagedIpMap());
+            var metricTask = Task.Run(() => LoadInterfaceMetricMap());
 
             var scope = new ManagementScope(CimScopePath);
             scope.Connect();
-            var metricMap = LoadInterfaceMetricMap(scope);
+
+            Task.WaitAll(hwBusTask, pnpTask, bindingTask, nicInfoTask, metricTask);
+            var hwBusMap = hwBusTask.Result;
+            var pnpMap = pnpTask.Result;
+            var bindingMap = bindingTask.Result;
+            var nicInfoMap = nicInfoTask.Result;
+            var metricMap = metricTask.Result;
 
             using (var searcher = new ManagementObjectSearcher(scope, new ObjectQuery(
                 "SELECT Name, InterfaceIndex, InterfaceGuid, InterfaceDescription, Speed, PermanentAddress, InterfaceOperationalStatus, MediaConnectState, Virtual FROM MSFT_NetAdapter")))
@@ -941,11 +948,13 @@ namespace BatchIP
             public string Mac { get; set; } = "";
         }
 
-        private Dictionary<int, (bool AutoMetric, int Metric)> LoadInterfaceMetricMap(ManagementScope scope)
+        private Dictionary<int, (bool AutoMetric, int Metric)> LoadInterfaceMetricMap()
         {
             var map = new Dictionary<int, (bool AutoMetric, int Metric)>();
             try
             {
+                var scope = new ManagementScope(CimScopePath);
+                scope.Connect();
                 using (var s = new ManagementObjectSearcher(scope, new ObjectQuery(
                     "SELECT InterfaceIndex, AutomaticMetric, InterfaceMetric FROM MSFT_NetIPInterface WHERE AddressFamily=2")))
                 {
@@ -1106,25 +1115,6 @@ namespace BatchIP
 
         private int GetNetbiosSetting(int ifIndex, string guid)
         {
-            try
-            {
-                var scope = new ManagementScope(CimV2ScopePath);
-                scope.Connect();
-                using (var s = new ManagementObjectSearcher(scope, new ObjectQuery(
-                    "SELECT TcpipNetbiosOptions FROM Win32_NetworkAdapterConfiguration WHERE InterfaceIndex=" + ifIndex)))
-                {
-                    foreach (ManagementObject o in s.Get())
-                    {
-                        using (o)
-                        {
-                            if (o["TcpipNetbiosOptions"] != null)
-                                return Convert.ToInt32(o["TcpipNetbiosOptions"]);
-                        }
-                    }
-                }
-            }
-            catch { }
-
             if (!string.IsNullOrWhiteSpace(guid))
             {
                 try
